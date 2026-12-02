@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --bg-oled: #000000;
+  --surface: #0e0e11;
+  --surface-elevated: #16161c;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --foreground: #f8fafc;
+  --muted: #94a3b8;
+  --primary: #6366f1;
+  --accent: #22d3ee;
+  --success: #22c55e;
+  --warning: #f59e0b;
+}
+
+html {
+  background-color: var(--bg-oled);
+  color: var(--foreground);
+  scroll-behavior: smooth;
+  font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg-oled);
+  color: var(--foreground);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.altair-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  transition: border-color 160ms ease-out, transform 160ms ease-out, background-color 160ms ease-out;
+}
+
+.altair-card:hover {
+  border-color: rgba(99, 102, 241, 0.45);
+  background-color: #121218;
+}
+
+.altair-glass {
+  background-color: rgba(10, 10, 14, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.hero-glow {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgba(99, 102, 241, 0.22), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 80% 10%, rgba(34, 211, 238, 0.14), transparent 70%);
+}
+
+/* Changelog Markdown typography */
+.changelog-prose h1 {
+  display: none;
+}
+
+.changelog-prose h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.changelog-prose h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #22d3ee;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.changelog-prose ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.changelog-prose li code {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  font-size: 0.85em;
+  color: #e2e8f0;
+}
+
+.changelog-prose a {
+  color: #818cf8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .altair-card {
+    transition: none;
+  }
+}

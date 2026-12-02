@@ -1,0 +1,187 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  loadLatestRelease,
+  findReleaseAsset,
+  formatBytes,
+} from '../data/upstream';
+
+const release = loadLatestRelease();
+const setupAsset = findReleaseAsset(release, (n) => n.endsWith('-setup.exe'));
+const portableAsset = findReleaseAsset(release, (n) => n.endsWith('-portable.zip'));
+const standaloneAsset = findReleaseAsset(
+  release,
+  (n) => n.endsWith('-windows-x64.exe') && !n.endsWith('-setup.exe'),
+);
+const checksumAsset = findReleaseAsset(release, (n) => n === 'SHA256SUMS.txt');
+
+const artifacts = [
+  {
+    id: 'setup',
+    badge: 'Recommended',
+    badgeClass: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+    title: 'Windows Installer (Inno Setup)',
+    subtitle: 'Per-user or system install, Start Menu shortcut, clean uninstaller.',
+    asset: setupAsset,
+  },
+  {
+    id: 'portable',
+    badge: 'USB / Zero-Install',
+    badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+    title: 'Portable ZIP Archive',
+    subtitle: 'Extract anywhere. Includes altair.portable for self-contained settings.',
+    asset: portableAsset,
+  },
+  {
+    id: 'standalone',
+    badge: 'Single Binary',
+    badgeClass: 'bg-white/10 text-slate-300 border-white/15',
+    title: 'Standalone Executable',
+    subtitle: 'Direct single-file x64 binary with zero packaging wrapper.',
+    asset: standaloneAsset,
+  },
+].filter((item) => item.asset !== undefined);
+
+const publishedDate = new Date(release.published_at).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+---
+
+<BaseLayout
+  title={`Download Altair App Store ${release.tag_name} — Windows x64`}
+  description={`Download Altair App Store ${release.tag_name} for Windows 10/11 x64. Installer, Portable ZIP, and SHA-256 verification sums.`}
+  activeNav="download"
+>
+  <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+    <div class="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-8 sm:flex-row sm:items-end">
+      <div>
+        <span class="font-mono text-xs uppercase tracking-wider text-cyan-400">
+          Windows 10 / 11 (64-bit)
+        </span>
+        <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          Download Altair {release.tag_name}
+        </h1>
+        <p class="mt-2 text-sm text-slate-400">
+          Published {publishedDate} &bull; Pure Rust binary &bull;{' '}
+          <a
+            href={release.html_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-indigo-300 underline decoration-indigo-400/30 hover:text-indigo-200"
+          >
+            View GitHub Release Notes
+          </a>
+        </p>
+      </div>
+      {checksumAsset && (
+        <a
+          href={checksumAsset.browser_download_url}
+          class="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2 font-mono text-xs text-slate-200 transition hover:border-cyan-400/40"
+        >
+          Download SHA256SUMS.txt
+        </a>
+      )}
+    </div>
+
+    <!-- Artifact Cards -->
+    <div class="mt-10 grid gap-5 lg:grid-cols-3">
+      {artifacts.map(({ id, badge, badgeClass, title, subtitle, asset }) => {
+        if (!asset) return null;
+        const psCommand = `(Get-FileHash ".\\${asset.name}" -Algorithm SHA256).Hash -eq "${asset.sha256}"`;
+        return (
+          <div class="altair-card flex flex-col justify-between p-6">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class:list={['rounded-full border px-2.5 py-0.5 text-[11px] font-medium', badgeClass]}>
+                  {badge}
+                </span>
+                <span class="font-mono text-xs text-slate-400">{formatBytes(asset.size)}</span>
+              </div>
+              <h2 class="mt-4 text-lg font-bold text-white">{title}</h2>
+              <p class="mt-1.5 text-sm text-slate-400">{subtitle}</p>
+              <div class="mt-4 rounded-lg border border-white/[0.07] bg-black/60 p-3">
+                <div class="font-mono text-[11px] text-slate-300 break-all">{asset.name}</div>
+                {asset.sha256 && (
+                  <div class="mt-2 border-t border-white/[0.06] pt-2">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-500">SHA-256</div>
+                    <code class="mt-0.5 block break-all font-mono text-[11px] text-cyan-300">
+                      {asset.sha256}
+                    </code>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div class="mt-5 flex flex-col gap-2">
+              <a
+                href={asset.browser_download_url}
+                class="inline-flex items-center justify-center rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
+              >
+                Download {id === 'setup' ? 'Installer' : id === 'portable' ? 'Portable ZIP' : 'EXE'}
+              </a>
+              {asset.sha256 && (
+                <button
+                  type="button"
+                  data-copy-text={psCommand}
+                  class="copy-btn cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-slate-300 transition hover:border-cyan-400/40 hover:text-white"
+                >
+                  Copy PowerShell Verify Command
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+
+    <!-- Verification & System Requirements -->
+    <div id="verify" class="mt-12 grid gap-6 md:grid-cols-2">
+      <div class="altair-card p-6">
+        <h3 class="text-base font-semibold text-white">Verify Integrity with PowerShell</h3>
+        <p class="mt-2 text-sm text-slate-400">
+          Every official build ships deterministic hashes generated inside GitHub Actions in{' '}
+          <code class="text-slate-200">SHA256SUMS.txt</code>. Compare your downloaded file before running:
+        </p>
+        <pre class="mt-3 overflow-x-auto rounded-lg border border-white/[0.08] bg-black/70 p-3 font-mono text-xs text-cyan-300"><code>Get-FileHash .\altair-{release.tag_name}-windows-x64-setup.exe -Algorithm SHA256</code></pre>
+      </div>
+
+      <div class="altair-card p-6">
+        <h3 class="text-base font-semibold text-white">System Requirements &amp; SmartScreen</h3>
+        <ul class="mt-3 space-y-2 text-sm text-slate-400">
+          <li>
+            <strong class="text-slate-200">OS:</strong> Windows 10 (1809+) or Windows 11, x86_64
+          </li>
+          <li>
+            <strong class="text-slate-200">Graphics:</strong> DirectX 11 / Vulkan compatible GPU (standard Windows WDDM driver)
+          </li>
+          <li>
+            <strong class="text-slate-200">SmartScreen Note:</strong> Unsigned community builds may
+            show a Windows Defender SmartScreen prompt — click <em>More info &rarr; Run anyway</em>{' '}
+            after checking the SHA-256 hash above.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach((btn) => {
+    const original = btn.textContent ?? 'Copy';
+    btn.addEventListener('click', async () => {
+      const value = btn.dataset.copyText;
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        btn.textContent = 'Copied PowerShell Check!';
+        setTimeout(() => {
+          btn.textContent = original;
+        }, 1800);
+      } catch {
+        btn.textContent = 'Copy manually from box above';
+      }
+    });
+  });
+</script>

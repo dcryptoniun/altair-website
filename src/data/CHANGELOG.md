@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to **Altair App Store** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-01
+
+### Added
+- Initial pure-Rust 4-crate Cargo workspace (`altair-core`, `altair-catalog`, `altair-pm`, `altair-app`).
+- Native GPU-accelerated UI built on GPUI + `gpui-kit` with custom titlebar, collapsible sidebar, `Ctrl+K` command palette, and floating queue pill.
+- SQLite + FTS5 local catalog engine seeded with curated Windows apps across 12 categories and 4 one-click Starter Packs.
+- Direct WinGet `source2.msix` ZIP/SQLite index extractor and importer.
+- Package management integration for WinGet CLI, Scoop, Chocolatey (`ChocoProvider`), GitHub Releases notes, and fast Windows Registry ARP inventory detection with catalog adoption.
+- PC Snapshot `.toml` bundle export and import, plus safe Clean Uninstall leftover folder preview.
+- Six built-in `.toml` theme presets (*Altair Midnight OLED*, *Fluent Mica Dark/Light*, *Catppuccin Mocha*, *Tokyo Night*, *Nord*) with Mica/Acrylic/Solid backdrop switching.
+- Embedded official Altair application icon (`.png` in UI and multi-size `.ico` in Windows executable resources).
+- Configurable global keyboard shortcuts (`Ctrl+B` sidebar toggle, `Ctrl+R` / `F5` manual refresh, `Ctrl+K` command palette, `Ctrl+F` search focus) with live key rebinding in Settings.
+- TitleBar Sponsor shortcut button, per-source install actions on App Detail, queue task Cancel/Retry controls, automatic post-operation inventory refresh, and spinner loading banners across views.
+- Automated PR governance checks, maintainer-only version guard, `CHANGELOG.md` validator, and version-triggered GitHub Release workflow.
+- Subtle `EffectTransition` screen entrance, floating queue pill, and command palette fade animations respecting the Reduced Motion setting.
+- Discover view live summary strip showing curated/installed counts, clickable pending update badge, and quick refresh button.
+- Press-Enter in the Command Palette opens the top matching app directly, alongside clear active status pills, spinners, and determinate/indeterminate progress bars across Detail, Library, Updates, Queue, and App Cards.
+- Live Windows Smart Guards runtime detector (`altair-pm/src/guards.rs`) checking gaming/fullscreen mode, metered/hotspot networks, battery saver / low battery (<30%), and configurable Quiet Hours (`HH:MM`–`HH:MM` overnight-aware).
+- Native Win32 ToolHelp running-process detection highlighting active applications with a `Running` badge in Updates and Library.
+- In-app Auto-Update Scheduler honoring `Manual` / `Notify` / `SilentAuto` policy, `UpdateSchedule` cadence (`On Startup`, `Every 4h/6h/12h/24h`), Smart Guard pauses, self-updater auto-ignore, and skipping running apps during silent background updates.
+- Settings controls for update check cadence, Quiet Hours window presets, and live Smart Guard system diagnostics.
+- Windows System Tray integration (`tray.rs`) with minimize-to-tray on close, Start in Window vs. Start Minimized to Tray (`--minimized`) startup modes, and Tray context menu (`Open`, `Check for Updates`, `Quit`).
+- Windows sign-in auto-start registration (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) via `altair-pm/src/startup.rs` and Settings toggles.
+- Native Windows desktop notifications alongside in-app toast alerts for background update checks and queued package completions/failures, plus a Settings **Test Notification** action.
+- Bulk **Update Selected** and **Uninstall Selected** actions in the Library view.
+- Windows Setup Installer packaging (`packaging/windows/altair-setup.iss` & `packaging/windows/build-installer.ps1`) integrated into `.github/workflows/release.yml` to publish `altair-vX.Y.Z-windows-x64-setup.exe` alongside the Portable ZIP, Standalone EXE, and `SHA256SUMS.txt`.
+- Live WinGet repository search (`winget search`) with automatic debounce in the global Search bar and `Ctrl+K` Command Palette, allowing instant discovery and installation of any non-curated WinGet package (such as `JRSoftware.InnoSetup`).
+- Spaceless substring & WinGet-ID matching in SQLite catalog search plus full `source2.msix` indexing (removed the 4,000-package cap).
+- Native Windows Action Center / Notification History integration via WinRT `ToastNotificationManager` with `com.dc.Altair` AppUserModelID registration and app icon attribution.
+- Buy Me a Coffee (`mayankmeena`) funding option on the Sponsor screen and `.github/FUNDING.yml`.
+
+### Changed
+- Command Palette trigger button in the TitleBar now displays descriptive text (`Commands (<shortcut>)`) with terminal icon instead of the shortcut key alone.
+- WinGet streaming output parser now emits explicit phase labels (`Downloading...`, `Installing...`, `Uninstalling...`) and `MB / MB` ratio progress.
+- Unified **Sponsor** naming across TitleBar, Sidebar, and Sponsor screen; positioned the **Sponsor** button beside the app title and centered the TitleBar Search bar.
+- Release workflow (`.github/workflows/release.yml`) now upgrades to the latest Inno Setup 6 via Chocolatey before building the Setup Installer.
+- Removed the minimize-to-tray background notice notification when closing the window to the system tray.
+
+### Fixed
+- TitleBar Search box and action buttons now block window-drag hit testing (`.occlude()`) so clicks register reliably on Windows.
+- Sidebar pending updates counter now renders as an inline rounded pill badge with high-contrast white numerals on crimson background across all themes (`danger_foreground` set explicitly in `theme_loader.rs`).
+- Package task matching across installed/catalog rows now matches `slug`, `winget`, `scoop`, and `choco` IDs uniformly, surfacing completion/failure notifications, status banners, and automatic inventory refreshes.
+- Embedded executable `FileDescription` in `build.rs` updated to `Altair App Store` for clean Task Manager and Windows notification headers.
+
+[Unreleased]: https://github.com/dcryptoniun/AltairAppStore/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dcryptoniun/AltairAppStore/releases/tag/v0.2.0

@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Documentation — Altair App Store"
+  description="Quick Start, Portable USB mode, Package Providers, TOML Themes, and Catalog contribution guide for Altair App Store."
+  activeNav="docs"
+>
+  <section class="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+    <span class="font-mono text-xs uppercase tracking-wider text-cyan-400">Documentation</span>
+    <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+      Getting Started &amp; Power-User Guide
+    </h1>
+    <p class="mt-3 text-sm text-slate-400 sm:text-base">
+      Everything you need to run Altair natively, carry it on a USB stick, customize themes, and
+      contribute new apps to the catalog.
+    </p>
+
+    <div class="mt-10 space-y-6">
+      <article class="altair-card p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-white">1. Quick Start &amp; Portable Mode</h2>
+        <p class="mt-3 text-sm leading-relaxed text-slate-300">
+          On normal Windows installs, Altair stores settings, SQLite FTS5 catalog cache, and theme
+          overrides under your user profile. To run in <strong>Portable Mode</strong> from any
+          folder or USB drive:
+        </p>
+        <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
+          <li>Download the Portable ZIP release (already ships with <code class="text-cyan-300">altair.portable</code>), or create an empty file named <code class="text-cyan-300">altair.portable</code> next to <code class="text-cyan-300">altair.exe</code>.</li>
+          <li>When present, Altair reads and writes all config and catalog databases into a local data directory alongside the executable.</li>
+        </ul>
+      </article>
+
+      <article class="altair-card p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-white">2. Package Providers &amp; Clean Uninstall</h2>
+        <p class="mt-3 text-sm leading-relaxed text-slate-300">
+          Altair orchestrates multiple Windows ecosystems through a unified{' '}
+          <code class="text-cyan-300">PackageProvider</code> architecture:
+        </p>
+        <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
+          <li><strong>WinGet &amp; Local FTS5 Index:</strong> Parses WinGet's <code class="text-slate-200">source2.msix</code> SQLite database locally so searching thousands of packages is instantaneous.</li>
+          <li><strong>Scoop &amp; Chocolatey:</strong> Detects installed CLI providers automatically and respects per-app provider preferences.</li>
+          <li><strong>GitHub Releases:</strong> Tracks upstream tools distributed directly as GitHub release assets.</li>
+          <li><strong>ARP Registry &amp; Leftover Scanner:</strong> Inspects standard Windows uninstall entries and flags leftover directories in AppData/ProgramData after removal.</li>
+        </ul>
+      </article>
+
+      <article class="altair-card p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-white">3. Custom .toml Themes</h2>
+        <p class="mt-3 text-sm leading-relaxed text-slate-300">
+          Altair ships with Midnight OLED and curated dark/light palettes defined as declarative{' '}
+          <code class="text-cyan-300">.toml</code> theme files under{' '}
+          <code class="text-slate-200">assets/themes/</code>. You can inspect existing presets in the
+          upstream repository to add or customize accent colors, surface tokens, and typography
+          contrasts.
+        </p>
+      </article>
+
+      <article class="altair-card p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-white">4. Contributing a Curated App in 1 PR</h2>
+        <p class="mt-3 text-sm leading-relaxed text-slate-300">
+          Want your favorite open-source or indie Windows utility featured on Altair and on this
+          website? Add a <code class="text-cyan-300">[[apps]]</code> block in{' '}
+          <code class="text-slate-200">assets/catalog/curated.toml</code> on GitHub:
+        </p>
+        <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/75 p-4 font-mono text-xs text-slate-200"><code>[[apps]]
+slug = "example-tool"
+name = "Example Tool"
+publisher = "Upstream Maintainer"
+summary = "Short one-line value proposition."
+description = "Longer overview shown on the detail view."
+categories = ["utilities", "developer"]
+tags = ["cli", "rust"]
+badges = ["foss"]
+license = "MIT"
+homepage = "https://example.org"
+repository = "https://github.com/org/example-tool"
+version = "1.0.0"
+installer_type = "msi"
+self_updating = false
+no_admin_required = true
+popularity_score = 80
+
+[apps.sources]
+winget = "Org.ExampleTool"
+scoop = "example-tool"</code></pre>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

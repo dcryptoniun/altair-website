@@ -1,0 +1,425 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  loadLatestRelease,
+  loadCatalogData,
+  findReleaseAsset,
+  formatBytes,
+} from '../data/upstream';
+
+const release = loadLatestRelease();
+const catalog = loadCatalogData();
+
+const setupAsset = findReleaseAsset(release, (n) => n.endsWith('-setup.exe'));
+const portableAsset = findReleaseAsset(release, (n) => n.endsWith('-portable.zip'));
+
+const screens = [
+  {
+    id: 'home',
+    label: 'Home & Discover',
+    title: 'Native OLED storefront with instant spotlight picks',
+    caption: 'Hardware-accelerated GPUI surface featuring curated categories, verified badges, and Starter Packs.',
+    image: '/media/home.png',
+  },
+  {
+    id: 'browse',
+    label: 'Browse Catalog',
+    title: 'FTS5 full-text search across WinGet, Scoop & Chocolatey',
+    caption: 'Filter thousands of native Windows apps by category, license, portability, and elevation requirements.',
+    image: '/media/browse.png',
+  },
+  {
+    id: 'starter-packs',
+    label: 'Starter Packs',
+    title: 'One-click curated bundles for fresh Windows installs',
+    caption: 'Provision essentials, privacy tools, dev workstations, or creator studios from a single queue.',
+    image: '/media/starter-packs.png',
+  },
+  {
+    id: 'library',
+    label: 'Library & Uninstall',
+    title: 'Manage installed software & sweep leftover registry/AppData',
+    caption: 'Inspect ARP registry entries, spot orphaned app folders, and uninstall cleanly without bloat.',
+    image: '/media/library.png',
+  },
+  {
+    id: 'updates',
+    label: 'Live Updates',
+    title: 'Track outdated packages and batch-upgrade silently',
+    caption: 'Check WinGet, Scoop, Chocolatey, and GitHub Releases side-by-side with clear version diffs.',
+    image: '/media/updates.png',
+  },
+] as const;
+
+const trustItems = [
+  { label: 'Pure Rust + GPUI', detail: 'Zero WebView, zero Electron' },
+  { label: 'Windows 10 / 11 x64', detail: 'Native GPU rendering' },
+  { label: 'SHA-256 Verified', detail: 'Signed sums per release' },
+  { label: 'Portable Mode', detail: 'Drop altair.portable for USB' },
+  { label: 'GPL-3.0 FOSS', detail: 'Open source, zero ads' },
+] as const;
+---
+
+<BaseLayout
+  title="Altair App Store — Fast, Native Windows App Store in Pure Rust"
+  description="Browse, install, batch-provision, and update Windows apps at 120 FPS. Pure Rust + GPUI storefront with WinGet, Scoop, Chocolatey, Starter Packs, and leftover cleanup."
+  activeNav="home"
+>
+  <!-- Hero Section -->
+  <section class="hero-glow relative border-b border-white/[0.08]">
+    <div class="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
+      <div class="mx-auto max-w-3xl text-center">
+        <a
+          href="/changelog"
+          class="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-medium text-indigo-300 transition hover:border-indigo-400/50 hover:bg-indigo-500/20"
+        >
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+          Latest Release: {release.tag_name} — Native Windows x64
+        </a>
+
+        <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
+          The Windows App Store,
+          <span class="bg-gradient-to-r from-indigo-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">
+            Built in Pure Rust.
+          </span>
+        </h1>
+
+        <p class="mt-6 text-base leading-relaxed text-slate-300 sm:text-lg">
+          Altair unifies <strong class="font-semibold text-white">WinGet, Scoop, Chocolatey</strong>, and{' '}
+          <strong class="font-semibold text-white">GitHub Releases</strong> inside a GPU-accelerated
+          Midnight OLED storefront. Zero Electron. Zero telemetry. Batch-install Starter Packs and
+          sweep uninstall leftovers cleanly.
+        </p>
+
+        <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+          <a
+            href={setupAsset?.browser_download_url ?? '/download'}
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400 sm:w-auto"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+            </svg>
+            Download Installer ({release.tag_name})
+            {setupAsset && (
+              <span class="rounded bg-black/25 px-1.5 py-0.5 font-mono text-[11px] text-indigo-100">
+                {formatBytes(setupAsset.size)}
+              </span>
+            )}
+          </a>
+
+          <a
+            href={portableAsset?.browser_download_url ?? '/download'}
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-semibold text-slate-100 transition hover:border-cyan-400/40 hover:bg-white/[0.08] sm:w-auto"
+          >
+            Portable ZIP
+            {portableAsset && (
+              <span class="font-mono text-xs text-slate-400">{formatBytes(portableAsset.size)}</span>
+            )}
+          </a>
+
+          <a
+            href="/apps"
+            class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-300 transition hover:text-cyan-300"
+          >
+            Explore {catalog.apps.length} Curated Apps &rarr;
+          </a>
+        </div>
+
+        <p class="mt-4 text-xs text-slate-500">
+          Windows 10 / 11 (64-bit) &bull;{' '}
+          <a href="/download#verify" class="underline decoration-white/20 hover:text-slate-300">
+            Verify SHA-256 Checksums
+          </a>{' '}
+          &bull; <a href="/download" class="underline decoration-white/20 hover:text-slate-300">All Artifacts</a>
+        </p>
+      </div>
+
+      <!-- Trust Strip -->
+      <div class="mt-14 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {trustItems.map((item) => (
+          <div class="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 text-center">
+            <div class="text-xs font-semibold text-white">{item.label}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">{item.detail}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive 5-Screen Showcase -->
+  <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+    <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <span class="font-mono text-xs uppercase tracking-wider text-cyan-400">Visual Tour</span>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Designed for Speed &amp; Clarity
+        </h2>
+      </div>
+      <p class="max-w-md text-sm text-slate-400">
+        Every view renders directly on your GPU via <code class="text-slate-200">gpui-kit</code> —
+        no embedded Chromium tabs eating gigabytes of RAM.
+      </p>
+    </div>
+
+    <div class="mt-8">
+      <div
+        role="tablist"
+        aria-label="Altair App Store Screenshots"
+        class="flex flex-wrap gap-2"
+      >
+        {screens.map((screen, idx) => (
+          <button
+            type="button"
+            role="tab"
+            data-screen-tab={screen.id}
+            data-screen-title={screen.title}
+            data-screen-caption={screen.caption}
+            data-screen-image={screen.image}
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            class:list={[
+              'screen-tab cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:text-sm',
+              idx === 0
+                ? 'border-indigo-500/60 bg-indigo-500/15 text-white'
+                : 'border-white/[0.08] bg-[#0e0e11] text-slate-400 hover:border-white/20 hover:text-white',
+            ]}
+          >
+            {screen.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="altair-card mt-4 overflow-hidden p-2 sm:p-3">
+        <div class="overflow-hidden rounded-xl border border-white/[0.06] bg-black">
+          <img
+            id="showcase-image"
+            src={screens[0].image}
+            alt={screens[0].title}
+            class="aspect-[16/10] w-full object-cover object-top"
+            loading="eager"
+          />
+        </div>
+        <div class="flex flex-col justify-between gap-2 px-2 pb-1 pt-3 sm:flex-row sm:items-center">
+          <div>
+            <h3 id="showcase-title" class="text-sm font-semibold text-white sm:text-base">
+              {screens[0].title}
+            </h3>
+            <p id="showcase-caption" class="mt-0.5 text-xs text-slate-400 sm:text-sm">
+              {screens[0].caption}
+            </p>
+          </div>
+          <a
+            href="/download"
+            class="shrink-0 text-xs font-medium text-cyan-400 transition hover:text-cyan-300"
+          >
+            Try it on Windows &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Power Features Bento Grid -->
+  <section id="features" class="border-t border-white/[0.08] bg-[#050507]">
+    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <div class="max-w-2xl">
+        <span class="font-mono text-xs uppercase tracking-wider text-indigo-400">Architecture</span>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Everything a Windows Software Manager Should Be
+        </h2>
+        <p class="mt-3 text-sm text-slate-400 sm:text-base">
+          Built around local SQLite FTS5 indexing, unified package providers, and safe OS hygiene.
+        </p>
+      </div>
+
+      <div class="mt-10 grid gap-4 md:grid-cols-6">
+        <div class="altair-card p-6 md:col-span-3">
+          <div class="inline-flex rounded-lg bg-indigo-500/15 px-2.5 py-1 font-mono text-xs text-indigo-300">
+            Zero WebView
+          </div>
+          <h3 class="mt-4 text-lg font-semibold text-white">Native Rust + GPUI Desktop UI</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-400">
+            Cold-starts rapidly and keeps memory footprint tiny. Async operations bridge cleanly onto
+            a dedicated Tokio runtime so UI interactions never stutter during installs.
+          </p>
+        </div>
+
+        <div class="altair-card p-6 md:col-span-3">
+          <div class="inline-flex rounded-lg bg-cyan-500/15 px-2.5 py-1 font-mono text-xs text-cyan-300">
+            Unified Providers
+          </div>
+          <h3 class="mt-4 text-lg font-semibold text-white">
+            WinGet, Scoop, Chocolatey &amp; GitHub Releases
+          </h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-400">
+            Search the official local WinGet <code class="text-slate-200">source2.msix</code> SQLite
+            index with FTS5 alongside curated packages, Scoop buckets, Chocolatey, and direct GitHub
+            release feeds.
+          </p>
+        </div>
+
+        <div class="altair-card p-6 md:col-span-2">
+          <h3 class="text-base font-semibold text-white">Clean Uninstall &amp; Leftover Sweep</h3>
+          <p class="mt-2 text-sm text-slate-400">
+            Detects installed ARP registry programs and scans orphaned folders in AppData and
+            ProgramData after uninstalls.
+          </p>
+        </div>
+
+        <div class="altair-card p-6 md:col-span-2">
+          <h3 class="text-base font-semibold text-white">TOML Theme Engine</h3>
+          <p class="mt-2 text-sm text-slate-400">
+            Midnight OLED by default, or drop your own <code class="text-slate-200">.toml</code>
+            theme tokens into Altair for live palette switching.
+          </p>
+        </div>
+
+        <div class="altair-card p-6 md:col-span-2">
+          <h3 class="text-base font-semibold text-white">Portable USB Mode</h3>
+          <p class="mt-2 text-sm text-slate-400">
+            Create an empty <code class="text-slate-200">altair.portable</code> marker file beside{' '}
+            <code class="text-slate-200">altair.exe</code> to store settings and caches locally.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dynamic Starter Packs Preview -->
+  <section class="border-t border-white/[0.08]">
+    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-wider text-cyan-400">Curated Bundles</span>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            One-Click Starter Packs
+          </h2>
+          <p class="mt-2 max-w-2xl text-sm text-slate-400">
+            Provision a fresh Windows machine in minutes using verified{' '}
+            <code class="text-slate-200">starter_packs.toml</code> collections synced from upstream.
+          </p>
+        </div>
+        <a
+          href="/apps"
+          class="shrink-0 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white transition hover:border-indigo-400/50"
+        >
+          Browse All {catalog.apps.length} Curated Apps &rarr;
+        </a>
+      </div>
+
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {catalog.packs.map((pack) => (
+          <a href={`/apps#${pack.slug}`} class="altair-card group flex flex-col justify-between p-5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="inline-block h-2.5 w-2.5 rounded-full"
+                  style={`background-color: ${pack.accent_hex};`}
+                ></span>
+                <span class="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                  {pack.app_slugs.length} apps
+                </span>
+              </div>
+              <h3 class="mt-4 text-base font-semibold text-white transition group-hover:text-cyan-300">
+                {pack.name}
+              </h3>
+              <p class="mt-1 text-xs font-medium text-indigo-300">{pack.tagline}</p>
+              <p class="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-400">
+                {pack.description}
+              </p>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-1.5 border-t border-white/[0.06] pt-3">
+              {pack.app_slugs.slice(0, 4).map((slug) => (
+                <span class="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                  {slug}
+                </span>
+              ))}
+              {pack.app_slugs.length > 4 && (
+                <span class="px-1 py-0.5 font-mono text-[10px] text-slate-500">
+                  +{pack.app_slugs.length - 4} more
+                </span>
+              )}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Ethical Sponsor Section -->
+  <section id="sponsor" class="border-t border-white/[0.08] bg-[#050507]">
+    <div class="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <div class="altair-card relative overflow-hidden p-8 sm:p-10">
+        <div class="grid gap-8 md:grid-cols-3 md:items-center">
+          <div class="md:col-span-2">
+            <span class="font-mono text-xs uppercase tracking-wider text-emerald-400">
+              Free Forever &bull; GPL-3.0
+            </span>
+            <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">
+              Independent &amp; Ad-Free, Backed by Users
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-slate-300">
+              Altair has zero paywalls, zero sponsored placements, and zero telemetry. If Altair
+              saves you hours setting up Windows machines, consider sponsoring continued development
+              and code-signing certificates.
+            </p>
+          </div>
+          <div class="flex flex-col gap-3">
+            <a
+              href="https://github.com/sponsors/dcryptoniun"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400"
+            >
+              Sponsor on GitHub (@dcryptoniun)
+            </a>
+            <a
+              href="https://buymeacoffee.com/mayankmeena"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-5 py-3 text-sm font-semibold text-amber-200 transition hover:border-amber-300/60 hover:bg-amber-500/20"
+            >
+              Buy Me a Coffee
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-screen-tab]');
+  const img = document.getElementById('showcase-image') as HTMLImageElement | null;
+  const titleEl = document.getElementById('showcase-title');
+  const captionEl = document.getElementById('showcase-caption');
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const nextImg = tab.dataset.screenImage;
+      const nextTitle = tab.dataset.screenTitle;
+      const nextCaption = tab.dataset.screenCaption;
+
+      if (img && nextImg && nextTitle) {
+        img.src = nextImg;
+        img.alt = nextTitle;
+      }
+      if (titleEl && nextTitle) {
+        titleEl.textContent = nextTitle;
+      }
+      if (captionEl && nextCaption) {
+        captionEl.textContent = nextCaption;
+      }
+
+      tabs.forEach((other) => {
+        const active = other === tab;
+        other.setAttribute('aria-selected', active ? 'true' : 'false');
+        other.classList.toggle('border-indigo-500/60', active);
+        other.classList.toggle('bg-indigo-500/15', active);
+        other.classList.toggle('text-white', active);
+        other.classList.toggle('border-white/[0.08]', !active);
+        other.classList.toggle('bg-[#0e0e11]', !active);
+        other.classList.toggle('text-slate-400', !active);
+      });
+    });
+  });
+</script>

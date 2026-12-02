@@ -1,0 +1,32 @@
+{
+  "tag_name": "v0.2.0",
+  "name": "Altair App Store v0.2.0",
+  "published_at": "2026-12-01T06:35:49Z",
+  "html_url": "https://github.com/dcryptoniun/AltairAppStore/releases/tag/v0.2.0",
+  "assets": [
+    {
+      "name": "altair-v0.2.0-windows-x64-portable.zip",
+      "size": 15990471,
+      "browser_download_url": "https://github.com/dcryptoniun/AltairAppStore/releases/download/v0.2.0/altair-v0.2.0-windows-x64-portable.zip",
+      "sha256": "c250b7b5284e4fc371b5cd76654ee02b69aefe43d5117798fb46167f9ad4600b"
+    },
+    {
+      "name": "altair-v0.2.0-windows-x64-setup.exe",
+      "size": 12776764,
+      "browser_download_url": "https://github.com/dcryptoniun/AltairAppStore/releases/download/v0.2.0/altair-v0.2.0-windows-x64-setup.exe",
+      "sha256": "be3cb43f9773f0f26277579e61b5417dbc085a5b27da9254bb7d4f3bff1f377b"
+    },
+    {
+      "name": "altair-v0.2.0-windows-x64.exe",
+      "size": 40528896,
+      "browser_download_url": "https://github.com/dcryptoniun/AltairAppStore/releases/download/v0.2.0/altair-v0.2.0-windows-x64.exe",
+      "sha256": "282e4f814fb1b3e4335e9d918060830f34aa6535c44eb52626b934a30e4831a2"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 306,
+      "browser_download_url": "https://github.com/dcryptoniun/AltairAppStore/releases/download/v0.2.0/SHA256SUMS.txt",
+      "sha256": ""
+    }
+  ]
+}
