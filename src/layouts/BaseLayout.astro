@@ -5,12 +5,12 @@ import { loadLatestRelease } from '../data/upstream';
 interface Props {
   title: string;
   description?: string;
-  activeNav?: 'home' | 'download' | 'apps' | 'docs' | 'changelog';
+  activeNav?: 'home' | 'download' | 'docs' | 'changelog';
 }
 
 const {
   title,
-  description = 'Fast, GPU-accelerated, 100% open-source Windows App Store built in pure Rust with GPUI.',
+  description = 'Fast, GPU-accelerated, open-source Windows App Store built in pure Rust with GPUI.',
   activeNav = 'home',
 } = Astro.props;
 
@@ -24,12 +24,14 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="canonical" href={canonicalUrl} />
 
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Altair App Store" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
@@ -57,12 +59,6 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
             class:list={['transition hover:text-white', activeNav === 'home' ? 'text-white font-medium' : '']}
           >
             Features
-          </a>
-          <a
-            href="/apps"
-            class:list={['transition hover:text-white', activeNav === 'apps' ? 'text-white font-medium' : '']}
-          >
-            Catalog
           </a>
           <a
             href="/docs"
@@ -115,10 +111,17 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
       <div id="mobile-menu" class="hidden border-t border-white/10 bg-[#0b0b0f] px-4 py-3 md:hidden">
         <div class="flex flex-col gap-2 text-sm text-slate-300">
           <a href="/#features" class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white">Features</a>
-          <a href="/apps" class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white">Curated Catalog</a>
           <a href="/docs" class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white">Docs</a>
           <a href="/changelog" class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white">Changelog</a>
           <a href="/#sponsor" class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white">Sponsor</a>
+          <a
+            href="https://gerstudio.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white"
+          >
+            GER Studio (gerstudio.com)
+          </a>
           <a
             href="https://github.com/dcryptoniun/AltairAppStore"
             target="_blank"
@@ -143,15 +146,31 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
             <span class="font-semibold text-white">Altair App Store</span>
           </div>
           <p class="max-w-md text-xs leading-relaxed text-slate-400">
-            100% open-source Windows software store written in pure Rust with GPUI. Zero ads, zero telemetry, dual-licensed under MIT / Apache-2.0.
+            100% open-source Windows software store written in pure Rust with GPUI. Zero ads, zero
+            telemetry, dual-licensed under MIT / Apache-2.0. Built by{' '}
+            <a
+              href="https://gerstudio.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-cyan-300 underline decoration-cyan-400/30 hover:text-cyan-200"
+            >
+              GER Studio
+            </a>.
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400">
           <a href="/download" class="hover:text-white">Downloads ({release.tag_name})</a>
-          <a href="/apps" class="hover:text-white">Catalog</a>
           <a href="/docs" class="hover:text-white">Documentation</a>
           <a href="/changelog" class="hover:text-white">Changelog</a>
+          <a
+            href="https://gerstudio.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-cyan-300 hover:text-cyan-200"
+          >
+            gerstudio.com
+          </a>
           <a
             href="https://github.com/dcryptoniun/AltairAppStore/issues"
             target="_blank"

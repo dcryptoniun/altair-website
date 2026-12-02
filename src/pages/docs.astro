@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="Documentation — Altair App Store"
-  description="Quick Start, Portable USB mode, Package Providers, TOML Themes, and Catalog contribution guide for Altair App Store."
+  description="Quick Start, Portable USB mode, Package Providers, TOML Themes, and building from source for Altair App Store."
   activeNav="docs"
 >
   <section class="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
@@ -14,14 +14,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </h1>
     <p class="mt-3 text-sm text-slate-400 sm:text-base">
       Everything you need to run Altair natively, carry it on a USB stick, customize themes, and
-      contribute new apps to the catalog.
+      build from source.
     </p>
 
     <div class="mt-10 space-y-6">
       <article class="altair-card p-6 sm:p-8">
         <h2 class="text-xl font-bold text-white">1. Quick Start &amp; Portable Mode</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-300">
-          On normal Windows installs, Altair stores settings, SQLite FTS5 catalog cache, and theme
+          On standard Windows installs, Altair stores settings, SQLite FTS5 catalog cache, and theme
           overrides under your user profile. To run in <strong>Portable Mode</strong> from any
           folder or USB drive:
         </p>
@@ -57,33 +57,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </article>
 
       <article class="altair-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold text-white">4. Contributing a Curated App in 1 PR</h2>
+        <h2 class="text-xl font-bold text-white">4. Building from Source (MIT / Apache-2.0)</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-300">
-          Want your favorite open-source or indie Windows utility featured on Altair and on this
-          website? Add a <code class="text-cyan-300">[[apps]]</code> block in{' '}
-          <code class="text-slate-200">assets/catalog/curated.toml</code> on GitHub:
+          Altair App Store is dual-licensed under MIT / Apache-2.0. To clone and compile the native
+          Windows binary locally with Cargo:
         </p>
-        <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/75 p-4 font-mono text-xs text-slate-200"><code>[[apps]]
-slug = "example-tool"
-name = "Example Tool"
-publisher = "Upstream Maintainer"
-summary = "Short one-line value proposition."
-description = "Longer overview shown on the detail view."
-categories = ["utilities", "developer"]
-tags = ["cli", "rust"]
-badges = ["foss"]
-license = "MIT"
-homepage = "https://example.org"
-repository = "https://github.com/org/example-tool"
-version = "1.0.0"
-installer_type = "msi"
-self_updating = false
-no_admin_required = true
-popularity_score = 80
-
-[apps.sources]
-winget = "Org.ExampleTool"
-scoop = "example-tool"</code></pre>
+        <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/75 p-4 font-mono text-xs text-slate-200"><code>git clone https://github.com/dcryptoniun/AltairAppStore.git
+cd AltairAppStore
+cargo build -p altair-app --release</code></pre>
       </article>
     </div>
   </section>

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Syncs release metadata, CHANGELOG, curated catalog TOMLs, and screenshots
- * from `dcryptoniun/AltairAppStore` at build time, keeping local fallback
+ * Syncs release metadata, CHANGELOG, and screenshots from
+ * `dcryptoniun/AltairAppStore` at build time, keeping local fallback
  * snapshots intact whenever offline or rate-limited.
  */
 
@@ -68,13 +68,11 @@ async function main() {
     return;
   }
 
-  let ref = 'main';
   try {
     const relJson = JSON.parse(
       await fetchText(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`),
     );
     if (relJson && typeof relJson.tag_name === 'string') {
-      ref = relJson.tag_name;
       const sumsAsset = (relJson.assets || []).find((a) => a.name === 'SHA256SUMS.txt');
       let shaMap = new Map();
       if (sumsAsset?.browser_download_url) {
@@ -109,13 +107,8 @@ async function main() {
     console.warn(`[sync-upstream] Using fallback latest-release.json: ${err.message}`);
   }
 
-  // Sync CHANGELOG and catalog from released tag (fall back to main if needed)
   const rawBase = `https://raw.githubusercontent.com/${OWNER}/${REPO}`;
   await syncFile(`${rawBase}/main/CHANGELOG.md`, 'src/data/CHANGELOG.md');
-  await syncFile(`${rawBase}/${ref}/assets/catalog/curated.toml`, 'src/data/curated.toml');
-  await syncFile(`${rawBase}/${ref}/assets/catalog/starter_packs.toml`, 'src/data/starter_packs.toml');
-
-  // Sync app branding icon and screenshots from main so new screenshots always show up
   await syncFile(`${rawBase}/main/assets/icons/altair.png`, 'public/media/altair.png', true);
   await syncFile(`${rawBase}/main/assets/icons/altair.png`, 'public/favicon.png', true);
   for (const name of ['home.png', 'browse.png', 'starter-packs.png', 'library.png', 'updates.png']) {

@@ -8,7 +8,7 @@ const siteUrl =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
-      : 'https://altairapp.vercel.app');
+      : 'https://altair.gerstudio.com');
 
 export default defineConfig({
   site: siteUrl,

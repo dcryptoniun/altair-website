@@ -2,13 +2,11 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   loadLatestRelease,
-  loadCatalogData,
   findReleaseAsset,
   formatBytes,
 } from '../data/upstream';
 
 const release = loadLatestRelease();
-const catalog = loadCatalogData();
 
 const setupAsset = findReleaseAsset(release, (n) => n.endsWith('-setup.exe'));
 const portableAsset = findReleaseAsset(release, (n) => n.endsWith('-portable.zip'));
@@ -17,22 +15,22 @@ const screens = [
   {
     id: 'home',
     label: 'Home & Discover',
-    title: 'Native OLED storefront with instant spotlight picks',
-    caption: 'Hardware-accelerated GPUI surface featuring curated categories, verified badges, and Starter Packs.',
+    title: 'Native OLED storefront with spotlight picks',
+    caption: 'Hardware-accelerated GPUI surface featuring fast discovery, category filters, and verified app cards.',
     image: '/media/home.png',
   },
   {
     id: 'browse',
-    label: 'Browse Catalog',
+    label: 'Browse All Apps',
     title: 'FTS5 full-text search across WinGet, Scoop & Chocolatey',
-    caption: 'Filter thousands of native Windows apps by category, license, portability, and elevation requirements.',
+    caption: 'Search thousands of native Windows apps with instant filtering by category, license, portability, and elevation.',
     image: '/media/browse.png',
   },
   {
     id: 'starter-packs',
     label: 'Starter Packs',
-    title: 'One-click curated bundles for fresh Windows installs',
-    caption: 'Provision essentials, privacy tools, dev workstations, or creator studios from a single queue.',
+    title: 'One-click bundles for fresh Windows setups',
+    caption: 'Queue essentials, privacy tools, developer suites, or creator apps in a single batch install.',
     image: '/media/starter-packs.png',
   },
   {
@@ -54,9 +52,9 @@ const screens = [
 const trustItems = [
   { label: 'Pure Rust + GPUI', detail: 'Zero WebView, zero Electron' },
   { label: 'Windows 10 / 11 x64', detail: 'Native GPU rendering' },
-  { label: 'SHA-256 Verified', detail: 'Signed sums per release' },
+  { label: 'SHA-256 Verified', detail: 'Checksums per release' },
   { label: 'Portable Mode', detail: 'Drop altair.portable for USB' },
-  { label: 'GPL-3.0 FOSS', detail: 'Open source, zero ads' },
+  { label: 'MIT / Apache-2.0', detail: 'Open source, zero ads' },
 ] as const;
 ---
 
@@ -118,10 +116,10 @@ const trustItems = [
           </a>
 
           <a
-            href="/apps"
+            href="/changelog"
             class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-300 transition hover:text-cyan-300"
           >
-            Explore {catalog.apps.length} Curated Apps &rarr;
+            What&apos;s New in {release.tag_name} &rarr;
           </a>
         </div>
 
@@ -146,7 +144,7 @@ const trustItems = [
     </div>
   </section>
 
-  <!-- Interactive 5-Screen Showcase -->
+  <!-- Interactive 5-Screen Full-Frame Showcase -->
   <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
     <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
       <div>
@@ -162,39 +160,61 @@ const trustItems = [
     </div>
 
     <div class="mt-8">
-      <div
-        role="tablist"
-        aria-label="Altair App Store Screenshots"
-        class="flex flex-wrap gap-2"
-      >
-        {screens.map((screen, idx) => (
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Altair App Store Screenshots"
+          class="flex flex-wrap gap-2"
+        >
+          {screens.map((screen, idx) => (
+            <button
+              type="button"
+              role="tab"
+              data-screen-index={String(idx)}
+              data-screen-tab={screen.id}
+              data-screen-title={screen.title}
+              data-screen-caption={screen.caption}
+              data-screen-image={screen.image}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              class:list={[
+                'screen-tab cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:text-sm',
+                idx === 0
+                  ? 'border-indigo-500/60 bg-indigo-500/15 text-white'
+                  : 'border-white/[0.08] bg-[#0e0e11] text-slate-400 hover:border-white/20 hover:text-white',
+              ]}
+            >
+              {screen.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="flex items-center gap-2">
           <button
+            id="showcase-prev"
             type="button"
-            role="tab"
-            data-screen-tab={screen.id}
-            data-screen-title={screen.title}
-            data-screen-caption={screen.caption}
-            data-screen-image={screen.image}
-            aria-selected={idx === 0 ? 'true' : 'false'}
-            class:list={[
-              'screen-tab cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:text-sm',
-              idx === 0
-                ? 'border-indigo-500/60 bg-indigo-500/15 text-white'
-                : 'border-white/[0.08] bg-[#0e0e11] text-slate-400 hover:border-white/20 hover:text-white',
-            ]}
+            aria-label="Previous screenshot"
+            class="cursor-pointer rounded-lg border border-white/10 bg-[#0e0e11] px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-white/25 hover:text-white"
           >
-            {screen.label}
+            &larr; Prev
           </button>
-        ))}
+          <button
+            id="showcase-next"
+            type="button"
+            aria-label="Next screenshot"
+            class="cursor-pointer rounded-lg border border-white/10 bg-[#0e0e11] px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-white/25 hover:text-white"
+          >
+            Next &rarr;
+          </button>
+        </div>
       </div>
 
       <div class="altair-card mt-4 overflow-hidden p-2 sm:p-3">
-        <div class="overflow-hidden rounded-xl border border-white/[0.06] bg-black">
+        <div class="flex items-center justify-center overflow-hidden rounded-xl border border-white/[0.06] bg-black">
           <img
             id="showcase-image"
             src={screens[0].image}
             alt={screens[0].title}
-            class="aspect-[16/10] w-full object-cover object-top"
+            class="block h-auto w-full max-w-full object-contain"
             loading="eager"
           />
         </div>
@@ -231,8 +251,8 @@ const trustItems = [
         </p>
       </div>
 
-      <div class="mt-10 grid gap-4 md:grid-cols-6">
-        <div class="altair-card p-6 md:col-span-3">
+      <div class="mt-10 grid gap-4 md:grid-cols-4">
+        <div class="altair-card p-6 md:col-span-2">
           <div class="inline-flex rounded-lg bg-indigo-500/15 px-2.5 py-1 font-mono text-xs text-indigo-300">
             Zero WebView
           </div>
@@ -243,7 +263,7 @@ const trustItems = [
           </p>
         </div>
 
-        <div class="altair-card p-6 md:col-span-3">
+        <div class="altair-card p-6 md:col-span-2">
           <div class="inline-flex rounded-lg bg-cyan-500/15 px-2.5 py-1 font-mono text-xs text-cyan-300">
             Unified Providers
           </div>
@@ -252,12 +272,19 @@ const trustItems = [
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-slate-400">
             Search the official local WinGet <code class="text-slate-200">source2.msix</code> SQLite
-            index with FTS5 alongside curated packages, Scoop buckets, Chocolatey, and direct GitHub
+            index with FTS5 alongside Scoop buckets, Chocolatey packages, and direct GitHub
             release feeds.
           </p>
         </div>
 
-        <div class="altair-card p-6 md:col-span-2">
+        <div class="altair-card p-6">
+          <h3 class="text-base font-semibold text-white">One-Click Starter Packs</h3>
+          <p class="mt-2 text-sm text-slate-400">
+            Provision fresh Windows machines in minutes using bundled multi-app setup queues.
+          </p>
+        </div>
+
+        <div class="altair-card p-6">
           <h3 class="text-base font-semibold text-white">Clean Uninstall &amp; Leftover Sweep</h3>
           <p class="mt-2 text-sm text-slate-400">
             Detects installed ARP registry programs and scans orphaned folders in AppData and
@@ -265,18 +292,18 @@ const trustItems = [
           </p>
         </div>
 
-        <div class="altair-card p-6 md:col-span-2">
+        <div class="altair-card p-6">
           <h3 class="text-base font-semibold text-white">TOML Theme Engine</h3>
           <p class="mt-2 text-sm text-slate-400">
-            Midnight OLED by default, or drop your own <code class="text-slate-200">.toml</code>
-            theme tokens into Altair for live palette switching.
+            Midnight OLED by default, or customize <code class="text-slate-200">.toml</code> theme
+            tokens for instant palette switching.
           </p>
         </div>
 
-        <div class="altair-card p-6 md:col-span-2">
+        <div class="altair-card p-6">
           <h3 class="text-base font-semibold text-white">Portable USB Mode</h3>
           <p class="mt-2 text-sm text-slate-400">
-            Create an empty <code class="text-slate-200">altair.portable</code> marker file beside{' '}
+            Drop an <code class="text-slate-200">altair.portable</code> marker file beside{' '}
             <code class="text-slate-200">altair.exe</code> to store settings and caches locally.
           </p>
         </div>
@@ -284,75 +311,14 @@ const trustItems = [
     </div>
   </section>
 
-  <!-- Dynamic Starter Packs Preview -->
-  <section class="border-t border-white/[0.08]">
-    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <span class="font-mono text-xs uppercase tracking-wider text-cyan-400">Curated Bundles</span>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            One-Click Starter Packs
-          </h2>
-          <p class="mt-2 max-w-2xl text-sm text-slate-400">
-            Provision a fresh Windows machine in minutes using verified{' '}
-            <code class="text-slate-200">starter_packs.toml</code> collections synced from upstream.
-          </p>
-        </div>
-        <a
-          href="/apps"
-          class="shrink-0 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-white transition hover:border-indigo-400/50"
-        >
-          Browse All {catalog.apps.length} Curated Apps &rarr;
-        </a>
-      </div>
-
-      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {catalog.packs.map((pack) => (
-          <a href={`/apps#${pack.slug}`} class="altair-card group flex flex-col justify-between p-5">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span
-                  class="inline-block h-2.5 w-2.5 rounded-full"
-                  style={`background-color: ${pack.accent_hex};`}
-                ></span>
-                <span class="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-slate-300">
-                  {pack.app_slugs.length} apps
-                </span>
-              </div>
-              <h3 class="mt-4 text-base font-semibold text-white transition group-hover:text-cyan-300">
-                {pack.name}
-              </h3>
-              <p class="mt-1 text-xs font-medium text-indigo-300">{pack.tagline}</p>
-              <p class="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-400">
-                {pack.description}
-              </p>
-            </div>
-            <div class="mt-4 flex flex-wrap gap-1.5 border-t border-white/[0.06] pt-3">
-              {pack.app_slugs.slice(0, 4).map((slug) => (
-                <span class="rounded bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-slate-300">
-                  {slug}
-                </span>
-              ))}
-              {pack.app_slugs.length > 4 && (
-                <span class="px-1 py-0.5 font-mono text-[10px] text-slate-500">
-                  +{pack.app_slugs.length - 4} more
-                </span>
-              )}
-            </div>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- Ethical Sponsor Section -->
-  <section id="sponsor" class="border-t border-white/[0.08] bg-[#050507]">
+  <!-- Ethical Sponsor & Creator Section -->
+  <section id="sponsor" class="border-t border-white/[0.08]">
     <div class="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
       <div class="altair-card relative overflow-hidden p-8 sm:p-10">
         <div class="grid gap-8 md:grid-cols-3 md:items-center">
           <div class="md:col-span-2">
             <span class="font-mono text-xs uppercase tracking-wider text-emerald-400">
-              Free Forever &bull; GPL-3.0
+              Free Forever &bull; MIT / Apache-2.0
             </span>
             <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">
               Independent &amp; Ad-Free, Backed by Users
@@ -380,6 +346,14 @@ const trustItems = [
             >
               Buy Me a Coffee
             </a>
+            <a
+              href="https://gerstudio.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-5 py-3 text-sm font-semibold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20"
+            >
+              Visit GER Studio (gerstudio.com) &nearr;
+            </a>
           </div>
         </div>
       </div>
@@ -388,38 +362,52 @@ const trustItems = [
 </BaseLayout>
 
 <script>
-  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-screen-tab]');
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-screen-tab]'));
   const img = document.getElementById('showcase-image') as HTMLImageElement | null;
   const titleEl = document.getElementById('showcase-title');
   const captionEl = document.getElementById('showcase-caption');
+  const prevBtn = document.getElementById('showcase-prev');
+  const nextBtn = document.getElementById('showcase-next');
 
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const nextImg = tab.dataset.screenImage;
-      const nextTitle = tab.dataset.screenTitle;
-      const nextCaption = tab.dataset.screenCaption;
+  let currentIdx = 0;
 
-      if (img && nextImg && nextTitle) {
-        img.src = nextImg;
-        img.alt = nextTitle;
-      }
-      if (titleEl && nextTitle) {
-        titleEl.textContent = nextTitle;
-      }
-      if (captionEl && nextCaption) {
-        captionEl.textContent = nextCaption;
-      }
+  function selectScreen(index: number): void {
+    if (tabs.length === 0) return;
+    const normalized = (index + tabs.length) % tabs.length;
+    currentIdx = normalized;
+    const tab = tabs[normalized];
 
-      tabs.forEach((other) => {
-        const active = other === tab;
-        other.setAttribute('aria-selected', active ? 'true' : 'false');
-        other.classList.toggle('border-indigo-500/60', active);
-        other.classList.toggle('bg-indigo-500/15', active);
-        other.classList.toggle('text-white', active);
-        other.classList.toggle('border-white/[0.08]', !active);
-        other.classList.toggle('bg-[#0e0e11]', !active);
-        other.classList.toggle('text-slate-400', !active);
-      });
+    const nextImg = tab.dataset.screenImage;
+    const nextTitle = tab.dataset.screenTitle;
+    const nextCaption = tab.dataset.screenCaption;
+
+    if (img && nextImg && nextTitle) {
+      img.src = nextImg;
+      img.alt = nextTitle;
+    }
+    if (titleEl && nextTitle) {
+      titleEl.textContent = nextTitle;
+    }
+    if (captionEl && nextCaption) {
+      captionEl.textContent = nextCaption;
+    }
+
+    tabs.forEach((other, idx) => {
+      const active = idx === normalized;
+      other.setAttribute('aria-selected', active ? 'true' : 'false');
+      other.classList.toggle('border-indigo-500/60', active);
+      other.classList.toggle('bg-indigo-500/15', active);
+      other.classList.toggle('text-white', active);
+      other.classList.toggle('border-white/[0.08]', !active);
+      other.classList.toggle('bg-[#0e0e11]', !active);
+      other.classList.toggle('text-slate-400', !active);
     });
+  }
+
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => selectScreen(idx));
   });
+
+  prevBtn?.addEventListener('click', () => selectScreen(currentIdx - 1));
+  nextBtn?.addEventListener('click', () => selectScreen(currentIdx + 1));
 </script>
