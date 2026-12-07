@@ -8,7 +8,7 @@ Built with **Astro** + **Tailwind CSS v4** matching the *Altair Midnight (OLED)*
 
 - `/` — Product overview, release download CTA, interactive full-frame screenshot showcase, features bento grid, and sponsorship links
 - `/download` — Windows Setup Installer, Portable ZIP, Standalone EXE, and SHA-256 verification commands
-- `/docs` — Quick start, portable mode (`altair.portable`), package providers, and `.toml` theme customization
+- `/docs` — Quick Start, Headless CLI & automation (`sync`, `check`, `update`, `export`, exit codes), External Catalog (`dcryptoniun/altair-catalog`), Startup Apps Manager, portable mode (`altair.portable`), PowerShell 7 & Auto-UAC policy, and `.toml` theme customization
 - `/changelog` — Release notes rendered directly from `AltairAppStore/CHANGELOG.md`
 
 ## Automatic Sync with Upstream Releases
