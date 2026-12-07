@@ -37,14 +37,14 @@ const screens = [
     id: 'library',
     label: 'Library & Uninstall',
     title: 'Manage installed software & sweep leftover registry/AppData',
-    caption: 'Inspect ARP registry entries, spot orphaned app folders, and uninstall cleanly without bloat.',
+    caption: 'Inspect ARP registry entries, ignore noisy updates, export JSON/.ps1 scripts, and uninstall cleanly.',
     image: '/media/library.png',
   },
   {
     id: 'updates',
     label: 'Live Updates',
-    title: 'Track outdated packages and batch-upgrade silently',
-    caption: 'Check WinGet, Scoop, Chocolatey, and GitHub Releases side-by-side with clear version diffs.',
+    title: 'Track outdated packages and batch-upgrade with Auto-UAC',
+    caption: 'Check WinGet updates with Smart Guards, tray status dots, and single-UAC Admin batching.',
     image: '/media/updates.png',
   },
 ] as const;
@@ -52,15 +52,15 @@ const screens = [
 const trustItems = [
   { label: 'Pure Rust + GPUI', detail: 'Zero WebView, zero Electron' },
   { label: 'Windows 10 / 11 x64', detail: 'Native GPU rendering' },
-  { label: 'SHA-256 Verified', detail: 'Checksums per release' },
-  { label: 'Portable Mode', detail: 'Drop altair.portable for USB' },
+  { label: 'SHA-256 Verified', detail: 'Fail-closed self-updates & catalog' },
+  { label: 'Headless CLI & Tray', detail: 'altair.exe sync|check|update|export' },
   { label: 'MIT / Apache-2.0', detail: 'Open source, zero ads' },
 ] as const;
 ---
 
 <BaseLayout
   title="Altair App Store — Fast, Native Windows App Store in Pure Rust"
-  description="Browse, install, batch-provision, and update Windows apps at 120 FPS. Pure Rust + GPUI storefront with WinGet, Scoop, Chocolatey, Starter Packs, and leftover cleanup."
+  description="Browse, install, batch-provision, and update Windows apps at 120 FPS. Pure Rust + GPUI storefront with WinGet, Scoop, Chocolatey, Starter Packs, Headless CLI, Startup Manager, and leftover cleanup."
   activeNav="home"
 >
   <!-- Hero Section -->
@@ -85,8 +85,8 @@ const trustItems = [
         <p class="mt-6 text-base leading-relaxed text-slate-300 sm:text-lg">
           Altair unifies <strong class="font-semibold text-white">WinGet, Scoop, Chocolatey</strong>, and{' '}
           <strong class="font-semibold text-white">GitHub Releases</strong> inside a GPU-accelerated
-          Midnight OLED storefront. Zero Electron. Zero telemetry. Batch-install Starter Packs and
-          sweep uninstall leftovers cleanly.
+          Midnight OLED storefront. Zero Electron. Zero telemetry. Batch-install Starter Packs,
+          automate via headless CLI, manage Startup Apps, and sweep leftovers cleanly.
         </p>
 
         <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
@@ -128,6 +128,7 @@ const trustItems = [
           <a href="/download#verify" class="underline decoration-white/20 hover:text-slate-300">
             Verify SHA-256 Checksums
           </a>{' '}
+          &bull; <a href="/docs#cli" class="underline decoration-white/20 hover:text-slate-300">Headless CLI Guide</a>
           &bull; <a href="/download" class="underline decoration-white/20 hover:text-slate-300">All Artifacts</a>
         </p>
       </div>
@@ -247,7 +248,8 @@ const trustItems = [
           Everything a Windows Software Manager Should Be
         </h2>
         <p class="mt-3 text-sm text-slate-400 sm:text-base">
-          Built around local SQLite FTS5 indexing, unified package providers, and safe OS hygiene.
+          Built around local SQLite FTS5 indexing, nightly external catalog sync, unified package
+          providers, and safe OS hygiene.
         </p>
       </div>
 
@@ -258,53 +260,56 @@ const trustItems = [
           </div>
           <h3 class="mt-4 text-lg font-semibold text-white">Native Rust + GPUI Desktop UI</h3>
           <p class="mt-2 text-sm leading-relaxed text-slate-400">
-            Cold-starts rapidly and keeps memory footprint tiny. Async operations bridge cleanly onto
-            a dedicated Tokio runtime so UI interactions never stutter during installs.
+            Cold-starts rapidly with Windows Mica/Acrylic backdrops, configurable search bar width,
+            tray status dots, and clickable Action Center notifications. Async operations run on
+            Tokio so scrolling never stutters.
           </p>
         </div>
 
         <div class="altair-card p-6 md:col-span-2">
           <div class="inline-flex rounded-lg bg-cyan-500/15 px-2.5 py-1 font-mono text-xs text-cyan-300">
-            Unified Providers
+            Unified Providers &amp; CLI
           </div>
           <h3 class="mt-4 text-lg font-semibold text-white">
-            WinGet, Scoop, Chocolatey &amp; GitHub Releases
+            WinGet, Scoop, Chocolatey &amp; Headless Automation
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-slate-400">
-            Search the official local WinGet <code class="text-slate-200">source2.msix</code> SQLite
-            index with FTS5 alongside Scoop buckets, Chocolatey packages, and direct GitHub
-            release feeds.
+            Search the local WinGet <code class="text-slate-200">source2.msix</code> FTS5 index,
+            sync nightly <code class="text-slate-200">dcryptoniun/altair-catalog</code> feeds, export
+            <code class="text-slate-200">winget import</code> JSON / <code class="text-slate-200">.ps1</code>{' '}
+            scripts, or automate via <code class="text-slate-200">altair.exe sync|check|update|export</code>.
           </p>
         </div>
 
         <div class="altair-card p-6">
-          <h3 class="text-base font-semibold text-white">One-Click Starter Packs</h3>
+          <h3 class="text-base font-semibold text-white">One-Click Starter Packs &amp; Auto-UAC</h3>
           <p class="mt-2 text-sm text-slate-400">
-            Provision fresh Windows machines in minutes using bundled multi-app setup queues.
+            Provision fresh Windows setups in minutes with single-UAC batching and PowerShell 7
+            (<code class="text-slate-200">pwsh</code>) support.
           </p>
         </div>
 
         <div class="altair-card p-6">
-          <h3 class="text-base font-semibold text-white">Clean Uninstall &amp; Leftover Sweep</h3>
+          <h3 class="text-base font-semibold text-white">Startup Manager &amp; Leftover Sweep</h3>
           <p class="mt-2 text-sm text-slate-400">
-            Detects installed ARP registry programs and scans orphaned folders in AppData and
-            ProgramData after uninstalls.
+            Toggle Windows sign-in entries (<code class="text-slate-200">Ctrl+9</code>), inspect
+            installed ARP apps, and preview orphaned leftovers cleanly.
           </p>
         </div>
 
         <div class="altair-card p-6">
-          <h3 class="text-base font-semibold text-white">TOML Theme Engine</h3>
+          <h3 class="text-base font-semibold text-white">Fail-Closed Verification</h3>
           <p class="mt-2 text-sm text-slate-400">
-            Midnight OLED by default, or customize <code class="text-slate-200">.toml</code> theme
-            tokens for instant palette switching.
+            Mandatory SHA-256 verification across self-updates and HTTPS catalog syncs with atomic
+            SQLite integrity checks and rollback.
           </p>
         </div>
 
         <div class="altair-card p-6">
-          <h3 class="text-base font-semibold text-white">Portable USB Mode</h3>
+          <h3 class="text-base font-semibold text-white">Portable USB Mode &amp; Themes</h3>
           <p class="mt-2 text-sm text-slate-400">
             Drop an <code class="text-slate-200">altair.portable</code> marker file beside{' '}
-            <code class="text-slate-200">altair.exe</code> to store settings and caches locally.
+            <code class="text-slate-200">altair.exe</code> and load custom <code class="text-slate-200">.toml</code> themes.
           </p>
         </div>
       </div>
