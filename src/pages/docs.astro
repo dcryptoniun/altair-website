@@ -28,29 +28,38 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
           <li>Download the Portable ZIP release (already ships with <code class="text-cyan-300">altair.portable</code>), or create an empty file named <code class="text-cyan-300">altair.portable</code> next to <code class="text-cyan-300">altair.exe</code>.</li>
           <li>When present, Altair reads and writes all configuration, SQLite databases, and icon/screenshot caches into local <code class="text-slate-200">./data</code> and <code class="text-slate-200">./cache</code> folders alongside the executable.</li>
+          <li><strong>Windows PATH CLI Registration:</strong> The Windows Setup Installer adds Altair&apos;s folder to <code class="text-slate-200">PATH</code> by default, or you can toggle <strong>Add to Windows PATH</strong> inside <strong>Settings &rarr; Shortcuts</strong>.</li>
         </ul>
       </article>
 
       <article id="cli" class="altair-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold text-white">2. Headless CLI &amp; Automation</h2>
+        <h2 class="text-xl font-bold text-white">2. Headless CLI &amp; Automation (<code class="text-cyan-300">altair</code>)</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-300">
-          Run <code class="text-cyan-300">altair.exe</code> headlessly from PowerShell, Command Prompt,
-          or CI/provisioning scripts without launching the GUI window:
+          Altair ships a dual-subsystem launcher (<code class="text-cyan-300">altair.com</code> alongside{' '}
+          <code class="text-cyan-300">altair.exe</code>). Because Windows resolves <code class="text-slate-200">.COM</code>{' '}
+          before <code class="text-slate-200">.EXE</code>, running <code class="text-cyan-300">altair</code> from
+          PowerShell or Command Prompt prints live console output, supports pipes, and returns accurate exit codes:
         </p>
-        <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/75 p-4 font-mono text-xs text-slate-200"><code># Sync the nightly SHA-256 verified community catalog
-altair.exe sync
+        <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/75 p-4 font-mono text-xs text-slate-200"><code># Launch or focus the Altair desktop UI (bare `altair` also opens the UI)
+altair ui
 
-# List pending WinGet updates (respecting pinned &amp; ignored lists)
-altair.exe check
+# Sync the nightly SHA-256 verified community catalog
+altair sync
+
+# List pending updates (respecting pinned, ignored, and self-updating lists)
+altair check
 
 # Update all actionable packages (or target a specific ID)
-altair.exe update --all
-altair.exe update --id Git.Git
+altair update --all
+altair update --id Git.Git
 
-# Export installed apps as Altair .toml, native winget JSON, or .ps1 bootstrap
-altair.exe export --format toml --out apps.toml
-altair.exe export --format winget-json --out apps.json
-altair.exe export --format ps1 --out setup.ps1</code></pre>
+# Export installed apps (.toml bundle, winget import JSON, or .ps1 script)
+altair export --format toml --out apps.toml
+altair export --format winget-json --out apps.json
+altair export --format ps1 --out setup.ps1
+
+# Restore packages from an Altair .toml pack, UniGetUI .ubundle/.json, or winget JSON
+altair restore --file setup.ubundle</code></pre>
         <ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
           <li><strong>Exit Codes:</strong> <code class="text-cyan-300">0</code> Success / Up to date, <code class="text-cyan-300">1</code> Operation failed, <code class="text-cyan-300">2</code> Invalid arguments or identifier, <code class="text-cyan-300">3</code> Provider unavailable or unsupported, <code class="text-cyan-300">4</code> Partial batch failure.</li>
           <li><strong>Tray &amp; Scheduler Flags:</strong> <code class="text-slate-200">--minimized</code> (silent tray boot), <code class="text-slate-200">--open-window</code> (force-show UI), <code class="text-slate-200">--background-check</code> (Task Scheduler pass), and <code class="text-slate-200">--open-uri altair://updates</code>.</li>
@@ -58,9 +67,9 @@ altair.exe export --format ps1 --out setup.ps1</code></pre>
       </article>
 
       <article class="altair-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold text-white">3. External Community Catalog &amp; Nightly Sync</h2>
+        <h2 class="text-xl font-bold text-white">3. External Community Catalog, Bundles &amp; Batch Selection</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-300">
-          Curated apps and Starter Packs live in{' '}
+          Altair bundles <strong>152 curated apps</strong> by default and syncs <strong>282+ live-verified apps</strong> and Starter Packs from{' '}
           <a
             href="https://github.com/dcryptoniun/altair-catalog"
             target="_blank"
@@ -70,41 +79,47 @@ altair.exe export --format ps1 --out setup.ps1</code></pre>
             dcryptoniun/altair-catalog
           </a>
           , publishing nightly <code class="text-slate-200">catalog.sqlite.zst</code> +{' '}
-          <code class="text-slate-200">manifest.json</code> feeds:
+          <code class="text-slate-200">manifest.json</code> feeds enriched via <code class="text-slate-200">winget show</code>:
         </p>
         <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
+          <li><strong>Multi-Select Batch Operations:</strong> Check multiple apps across <strong>Discover</strong>, <strong>Browse</strong> (<em>Install Selected</em>, <em>Save as Pack</em>), <strong>Updates</strong> (<em>Update Selected</em>, <em>Ignore Selected</em>), <strong>Library</strong>, and <strong>Startup Apps</strong>.</li>
+          <li><strong>UniGetUI &amp; WinGet Imports:</strong> Import <code class="text-slate-200">.ubundle</code>, <code class="text-slate-200">.json</code>, and Altair <code class="text-slate-200">.toml</code> package bundles directly or from GitHub Gist URLs.</li>
+          <li><strong>Storefront Visibility Controls:</strong> Toggle <strong>Show installed apps on Discover</strong> and <strong>Show installed apps on Browse</strong> (both enabled by default) in <strong>Settings &rarr; General</strong>.</li>
           <li><strong>Fail-Closed Verification:</strong> Altair enforces HTTPS feeds, bounded decompression, mandatory 64-character SHA-256 digests, read-only SQLite <code class="text-slate-200">PRAGMA integrity_check</code>, and atomic rollback on error.</li>
           <li><strong>1-PR App Submissions:</strong> Add a single <code class="text-slate-200">catalog/apps/&lt;slug&gt;.toml</code> manifest via pull request—verified automatically by CI without waiting for an Altair binary release.</li>
         </ul>
       </article>
 
       <article class="altair-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold text-white">4. Package Providers, PowerShell 7 &amp; Startup Manager</h2>
+        <h2 class="text-xl font-bold text-white">4. Package Providers, Custom Paths &amp; Install Guards</h2>
         <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-300">
-          <li><strong>WinGet &amp; Local FTS5 Index:</strong> Parses WinGet's <code class="text-slate-200">source2.msix</code> SQLite database locally so searching thousands of packages is instantaneous.</li>
-          <li><strong>Scoop &amp; Chocolatey:</strong> Detects installed providers automatically, resolves <code class="text-slate-200">scoop.ps1</code> directly when available, and validates package IDs cleanly against flag injection.</li>
-          <li><strong>Auto-Elevate Admin Packages + PowerShell 7:</strong> Prefers installed PowerShell 7 (<code class="text-slate-200">pwsh.exe</code>) with 5.1 fallback, and automatically batches Machine-scope MSIs &amp; Chocolatey operations under a single UAC prompt (toggleable in Settings → Updates &amp; Guards).</li>
-          <li><strong>Startup Apps Manager (<code class="text-cyan-300">Ctrl+9</code>):</strong> Inspect <code class="text-slate-200">HKCU/HKLM Run</code> and Startup folders with safe <code class="text-slate-200">StartupApproved</code> Enable/Disable toggle switches.</li>
-          <li><strong>Tray Badges &amp; Clickable Notifications:</strong> Dynamic colored indicator dots on the System Tray icon and collapsed Sidebar **Updates** icon, plus <code class="text-slate-200">altair://</code> protocol-backed Windows Action Center notifications.</li>
+          <li><strong>Reliable Windows Tool Resolution &amp; Custom Overrides:</strong> Refreshes Windows Registry <code class="text-slate-200">HKLM</code>/<code class="text-slate-200">HKCU Environment</code> <code class="text-slate-200">PATH</code>, probes <code class="text-slate-200">WindowsApps</code> aliases and user/global Scoop roots, and lets you configure custom executable paths (<em>Path...</em>) for WinGet, PowerShell 7, Scoop, Chocolatey, and Git in <strong>Settings &rarr; Packages &amp; Dependencies</strong>.</li>
+          <li><strong>Default Install Behavior &amp; Per-App Options:</strong> Suppress new Desktop (<code class="text-slate-200">.lnk</code>/<code class="text-slate-200">.url</code>) and Start Menu shortcuts, default to interactive installers or skip hash checks, and persist per-app scope, arch, install directory, and custom arguments across updates.</li>
+          <li><strong>Skip Self-Updating Apps &amp; Explicit Versions:</strong> Enabled by default via an inline toggle in <strong>Updates</strong> (and Settings) so self-updating apps (Discord, VS Code, Chrome, etc.) are skipped safely, while <strong>Library</strong> and <strong>Updates</strong> clearly show both installed and available update versions.</li>
+          <li><strong>Auto-Elevate Admin Packages + PowerShell 7:</strong> Prefers installed PowerShell 7 (<code class="text-slate-200">pwsh.exe</code>) with 5.1 fallback and batches Machine-scope MSIs &amp; Chocolatey operations under a single UAC prompt.</li>
+          <li><strong>Startup Apps Manager (<code class="text-cyan-300">Ctrl+9</code>) &amp; Tray Badges:</strong> Toggle <code class="text-slate-200">HKCU/HKLM Run</code> &amp; Startup folders individually or in batch, see System Tray and Sidebar <strong>Updates</strong> indicator dots, and click Windows Action Center toasts (<code class="text-slate-200">altair://</code>).</li>
         </ul>
       </article>
 
       <article class="altair-card p-6 sm:p-8">
-        <h2 class="text-xl font-bold text-white">5. Themes &amp; UI Customization</h2>
+        <h2 class="text-xl font-bold text-white">5. Themes, Fluent Localization &amp; Translating Altair</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-300">
-          Customize Midnight OLED and dark/light presets via declarative <code class="text-cyan-300">.toml</code> theme files, Windows Mica/Acrylic backdrops, custom <code class="text-slate-200">#RRGGBB</code> accents, UI font scaling (<code class="text-slate-200">90%–115%</code>), and TitleBar search bar width (<code class="text-slate-200">Compact</code>, <code class="text-slate-200">Comfortable</code>, or <code class="text-slate-200">Full Width</code>) in Settings → Appearance.
+          Customize Midnight OLED and dark/light presets via declarative <code class="text-cyan-300">.toml</code> theme files, Windows Mica/Acrylic backdrops, custom <code class="text-slate-200">#RRGGBB</code> accents, UI font scaling (<code class="text-slate-200">90%–115%</code>), and TitleBar search bar width in <strong>Settings &rarr; Appearance</strong>.
+        </p>
+        <p class="mt-3 text-sm leading-relaxed text-slate-300">
+          Altair&apos;s UI localization uses <strong>Project Fluent</strong> (<code class="text-cyan-300">assets/locales/en-US/main.ftl</code>) with automatic Windows locale detection and <code class="text-slate-200">en-US</code> fallback. Contributors can copy <code class="text-slate-200">en-US/main.ftl</code> to <code class="text-slate-200">assets/locales/&lt;tag&gt;/main.ftl</code>, validate via <code class="text-slate-200">python .github/scripts/i18n_check.py --strict</code>, or test live translations without Rust using <strong>Settings &rarr; General &rarr; Open Locales Folder &rarr; Reload Translations</strong>.
         </p>
       </article>
 
       <article class="altair-card p-6 sm:p-8">
         <h2 class="text-xl font-bold text-white">6. Building from Source &amp; Security Policy</h2>
         <p class="mt-3 text-sm leading-relaxed text-slate-300">
-          Altair App Store is dual-licensed under MIT / Apache-2.0. Self-updates require verified <code class="text-slate-200">SHA256SUMS.txt</code> digests from trusted GitHub release hosts and Zip Slip validation. To compile locally on Windows:
+          Altair App Store is dual-licensed under MIT / Apache-2.0. Self-updates require verified <code class="text-slate-200">SHA256SUMS.txt</code> digests from trusted GitHub release hosts and Zip Slip validation, and <strong>App Detail</strong> surfaces published GitHub Release / WinGet SHA-256 verification badges before installing. To compile locally on Windows:
         </p>
         <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.08] bg-black/75 p-4 font-mono text-xs text-slate-200"><code>git clone https://github.com/dcryptoniun/AltairAppStore.git
 cd AltairAppStore
-cargo test --workspace
-cargo build -p altair-app --release</code></pre>
+cargo test --workspace --locked
+cargo build --locked -p altair-app --release</code></pre>
       </article>
     </div>
   </section>
