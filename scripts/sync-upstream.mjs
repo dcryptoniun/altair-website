@@ -41,7 +41,7 @@ async function fetchBytes(url) {
 function parseSha256Sums(raw) {
   const map = new Map();
   for (const line of raw.split(/\r?\n/)) {
-    const m = line.trim().match(/^([a-f0-9]{64})\s+(.+)$/i);
+    const m = line.trim().match(/^([a-f0-9]{64})\s+\*?(.+)$/i);
     if (m) {
       map.set(m[2].trim(), m[1].toLowerCase());
     }
@@ -107,11 +107,51 @@ async function main() {
     console.warn(`[sync-upstream] Using fallback latest-release.json: ${err.message}`);
   }
 
+  try {
+    const repoJson = JSON.parse(
+      await fetchText(`https://api.github.com/repos/${OWNER}/${REPO}`),
+    );
+    let totalDownloads = null;
+    try {
+      const releasesJson = JSON.parse(
+        await fetchText(`https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`),
+      );
+      if (Array.isArray(releasesJson)) {
+        totalDownloads = releasesJson.reduce(
+          (sum, rel) =>
+            sum +
+            (Array.isArray(rel?.assets)
+              ? rel.assets.reduce((aSum, asset) => aSum + (Number(asset?.download_count) || 0), 0)
+              : 0),
+          0,
+        );
+      }
+    } catch {
+      // Optional total downloads fallback
+    }
+    if (repoJson && typeof repoJson.stargazers_count === 'number') {
+      await fs.writeFile(
+        path.join(ROOT, 'src/data/repo-stats.json'),
+        JSON.stringify(
+          { stars: repoJson.stargazers_count, downloads: totalDownloads },
+          null,
+          2,
+        ) + '\n',
+        'utf8',
+      );
+      console.log(
+        `[sync-upstream] Synced repo stats (stars=${repoJson.stargazers_count}, downloads=${totalDownloads ?? 'n/a'}).`,
+      );
+    }
+  } catch (err) {
+    console.warn(`[sync-upstream] Keeping fallback repo-stats.json: ${err.message}`);
+  }
+
   const rawBase = `https://raw.githubusercontent.com/${OWNER}/${REPO}`;
   await syncFile(`${rawBase}/main/CHANGELOG.md`, 'src/data/CHANGELOG.md');
   await syncFile(`${rawBase}/main/assets/icons/altair.png`, 'public/media/altair.png', true);
   await syncFile(`${rawBase}/main/assets/icons/altair.png`, 'public/favicon.png', true);
-  for (const name of ['home.png', 'browse.png', 'starter-packs.png', 'library.png', 'updates.png']) {
+  for (const name of ['home.png', 'browse.png', 'starter-packs.png', 'library.png', 'updates.png', 'settings.png']) {
     await syncFile(`${rawBase}/main/screenshots/${name}`, `public/media/${name}`, true);
   }
 }

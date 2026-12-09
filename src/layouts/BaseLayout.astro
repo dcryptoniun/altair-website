@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { loadLatestRelease } from '../data/upstream';
+import { loadLatestRelease, loadRepoStats } from '../data/upstream';
 
 interface Props {
   title: string;
@@ -15,6 +15,7 @@ const {
 } = Astro.props;
 
 const release = loadLatestRelease();
+const repoStats = loadRepoStats();
 const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : Astro.url.href;
 const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() : '/media/home.png';
 ---
@@ -85,9 +86,21 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
             href="https://github.com/dcryptoniun/AltairAppStore"
             target="_blank"
             rel="noopener noreferrer"
-            class="hidden items-center rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white sm:inline-flex"
+            class="hidden items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:border-amber-300/60 hover:bg-amber-500/20 hover:text-white sm:inline-flex"
           >
-            GitHub
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 fill-amber-400 text-amber-400" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.25l2.95 5.98 6.6.96-4.77 4.65 1.13 6.57L12 17.3l-5.91 3.11 1.13-6.57L2.45 9.19l6.6-.96L12 2.25z" />
+            </svg>
+            <span>Star on GitHub</span>
+            <span
+              data-gh-stars
+              class:list={[
+                'rounded bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-amber-100',
+                repoStats.stars === null ? 'hidden' : '',
+              ]}
+            >
+              {repoStats.stars !== null ? repoStats.stars.toLocaleString('en-US') : ''}
+            </span>
           </a>
           <a
             href="/download"
@@ -126,9 +139,18 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
             href="https://github.com/dcryptoniun/AltairAppStore"
             target="_blank"
             rel="noopener noreferrer"
-            class="rounded-md px-2 py-1.5 hover:bg-white/5 hover:text-white"
+            class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-amber-200 hover:bg-white/5 hover:text-white"
           >
-            GitHub Repository
+            <span>&#9733; Star on GitHub</span>
+            <span
+              data-gh-stars
+              class:list={[
+                'font-mono text-xs text-amber-300',
+                repoStats.stars === null ? 'hidden' : '',
+              ]}
+            >
+              {repoStats.stars !== null ? repoStats.stars.toLocaleString('en-US') : ''}
+            </span>
           </a>
         </div>
       </div>
@@ -207,6 +229,62 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
           menu.classList.toggle('hidden');
         });
       }
+
+      (() => {
+        const STAR_NODES = document.querySelectorAll('[data-gh-stars]');
+        const DL_NODES = document.querySelectorAll('[data-gh-downloads]');
+        if (!STAR_NODES.length && !DL_NODES.length) return;
+
+        const CACHE_KEY = 'altair:gh-stats:v1';
+        const TTL_MS = 15 * 60 * 1000;
+
+        const applyStats = (data: { starsText?: string | null; downloadsText?: string | null }) => {
+          if (!data || typeof data !== 'object') return;
+          if (data.starsText) {
+            STAR_NODES.forEach((el) => {
+              el.textContent = String(data.starsText);
+              el.classList.remove('hidden');
+            });
+          }
+          if (data.downloadsText) {
+            DL_NODES.forEach((el) => {
+              el.textContent = String(data.downloadsText);
+              el.classList.remove('hidden');
+            });
+            document.querySelectorAll('[data-gh-downloads-wrap]').forEach((el) => {
+              el.classList.remove('hidden');
+            });
+          }
+        };
+
+        try {
+          const cachedRaw = localStorage.getItem(CACHE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && typeof cached.ts === 'number' && Date.now() - cached.ts < TTL_MS) {
+              applyStats(cached.data);
+              return;
+            }
+          }
+        } catch {
+          // Ignore storage read failures (private browsing)
+        }
+
+        fetch('/api/github-stats', { headers: { Accept: 'application/json' } })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data || (!data.starsText && !data.downloadsText)) return;
+            applyStats(data);
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+            } catch {
+              // Ignore quota errors
+            }
+          })
+          .catch(() => {
+            // Keep build-time synced stats silently
+          });
+      })();
     </script>
   </body>
 </html>
