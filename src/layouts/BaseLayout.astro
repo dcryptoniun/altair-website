@@ -92,11 +92,15 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
               <path d="M12 2.25l2.95 5.98 6.6.96-4.77 4.65 1.13 6.57L12 17.3l-5.91 3.11 1.13-6.57L2.45 9.19l6.6-.96L12 2.25z" />
             </svg>
             <span>Star on GitHub</span>
-            {repoStats.stars !== null && (
-              <span class="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-amber-100">
-                {repoStats.stars.toLocaleString('en-US')}
-              </span>
-            )}
+            <span
+              data-gh-stars
+              class:list={[
+                'rounded bg-black/30 px-1.5 py-0.5 font-mono text-[10px] text-amber-100',
+                repoStats.stars === null ? 'hidden' : '',
+              ]}
+            >
+              {repoStats.stars !== null ? repoStats.stars.toLocaleString('en-US') : ''}
+            </span>
           </a>
           <a
             href="/download"
@@ -138,9 +142,15 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
             class="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-amber-200 hover:bg-white/5 hover:text-white"
           >
             <span>&#9733; Star on GitHub</span>
-            {repoStats.stars !== null && (
-              <span class="font-mono text-xs text-amber-300">({repoStats.stars.toLocaleString('en-US')})</span>
-            )}
+            <span
+              data-gh-stars
+              class:list={[
+                'font-mono text-xs text-amber-300',
+                repoStats.stars === null ? 'hidden' : '',
+              ]}
+            >
+              {repoStats.stars !== null ? repoStats.stars.toLocaleString('en-US') : ''}
+            </span>
           </a>
         </div>
       </div>
@@ -219,6 +229,62 @@ const ogImage = Astro.site ? new URL('/media/home.png', Astro.site).toString() :
           menu.classList.toggle('hidden');
         });
       }
+
+      (() => {
+        const STAR_NODES = document.querySelectorAll('[data-gh-stars]');
+        const DL_NODES = document.querySelectorAll('[data-gh-downloads]');
+        if (!STAR_NODES.length && !DL_NODES.length) return;
+
+        const CACHE_KEY = 'altair:gh-stats:v1';
+        const TTL_MS = 15 * 60 * 1000;
+
+        const applyStats = (data: { starsText?: string | null; downloadsText?: string | null }) => {
+          if (!data || typeof data !== 'object') return;
+          if (data.starsText) {
+            STAR_NODES.forEach((el) => {
+              el.textContent = String(data.starsText);
+              el.classList.remove('hidden');
+            });
+          }
+          if (data.downloadsText) {
+            DL_NODES.forEach((el) => {
+              el.textContent = String(data.downloadsText);
+              el.classList.remove('hidden');
+            });
+            document.querySelectorAll('[data-gh-downloads-wrap]').forEach((el) => {
+              el.classList.remove('hidden');
+            });
+          }
+        };
+
+        try {
+          const cachedRaw = localStorage.getItem(CACHE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && typeof cached.ts === 'number' && Date.now() - cached.ts < TTL_MS) {
+              applyStats(cached.data);
+              return;
+            }
+          }
+        } catch {
+          // Ignore storage read failures (private browsing)
+        }
+
+        fetch('/api/github-stats', { headers: { Accept: 'application/json' } })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data || (!data.starsText && !data.downloadsText)) return;
+            applyStats(data);
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+            } catch {
+              // Ignore quota errors
+            }
+          })
+          .catch(() => {
+            // Keep build-time synced stats silently
+          });
+      })();
     </script>
   </body>
 </html>

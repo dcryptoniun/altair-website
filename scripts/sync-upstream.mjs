@@ -111,13 +111,37 @@ async function main() {
     const repoJson = JSON.parse(
       await fetchText(`https://api.github.com/repos/${OWNER}/${REPO}`),
     );
+    let totalDownloads = null;
+    try {
+      const releasesJson = JSON.parse(
+        await fetchText(`https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`),
+      );
+      if (Array.isArray(releasesJson)) {
+        totalDownloads = releasesJson.reduce(
+          (sum, rel) =>
+            sum +
+            (Array.isArray(rel?.assets)
+              ? rel.assets.reduce((aSum, asset) => aSum + (Number(asset?.download_count) || 0), 0)
+              : 0),
+          0,
+        );
+      }
+    } catch {
+      // Optional total downloads fallback
+    }
     if (repoJson && typeof repoJson.stargazers_count === 'number') {
       await fs.writeFile(
         path.join(ROOT, 'src/data/repo-stats.json'),
-        JSON.stringify({ stars: repoJson.stargazers_count }, null, 2) + '\n',
+        JSON.stringify(
+          { stars: repoJson.stargazers_count, downloads: totalDownloads },
+          null,
+          2,
+        ) + '\n',
         'utf8',
       );
-      console.log(`[sync-upstream] Synced repo stats (stars=${repoJson.stargazers_count}).`);
+      console.log(
+        `[sync-upstream] Synced repo stats (stars=${repoJson.stargazers_count}, downloads=${totalDownloads ?? 'n/a'}).`,
+      );
     }
   } catch (err) {
     console.warn(`[sync-upstream] Keeping fallback repo-stats.json: ${err.message}`);

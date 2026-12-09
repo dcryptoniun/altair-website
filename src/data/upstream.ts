@@ -19,6 +19,7 @@ export interface LatestRelease {
 
 export interface RepoStats {
   stars: number | null;
+  downloads: number | null;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'src/data');
@@ -26,13 +27,16 @@ const DATA_DIR = path.resolve(process.cwd(), 'src/data');
 export function loadRepoStats(): RepoStats {
   const statsPath = path.join(DATA_DIR, 'repo-stats.json');
   if (!fs.existsSync(statsPath)) {
-    return { stars: null };
+    return { stars: null, downloads: null };
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(statsPath, 'utf8')) as Partial<RepoStats>;
-    return { stars: typeof parsed.stars === 'number' ? parsed.stars : null };
+    return {
+      stars: typeof parsed.stars === 'number' ? parsed.stars : null,
+      downloads: typeof parsed.downloads === 'number' ? parsed.downloads : null,
+    };
   } catch {
-    return { stars: null };
+    return { stars: null, downloads: null };
   }
 }
 

@@ -2,11 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   loadLatestRelease,
+  loadRepoStats,
   findReleaseAsset,
   formatBytes,
 } from '../data/upstream';
 
 const release = loadLatestRelease();
+const repoStats = loadRepoStats();
 const setupAsset = findReleaseAsset(release, (n) => n.endsWith('-setup.exe'));
 const portableAsset = findReleaseAsset(release, (n) => n.endsWith('-portable.zip'));
 const standaloneAsset = findReleaseAsset(
@@ -65,6 +67,15 @@ const publishedDate = new Date(release.published_at).toLocaleDateString('en-US',
         </h1>
         <p class="mt-2 text-sm text-slate-400">
           Published {publishedDate} &bull; Pure Rust binary &bull;{' '}
+          <span
+            data-gh-downloads-wrap
+            class:list={['text-cyan-300', repoStats.downloads === null ? 'hidden' : '']}
+          >
+            <span data-gh-downloads>
+              {repoStats.downloads !== null ? repoStats.downloads.toLocaleString('en-US') : ''}
+            </span>{' '}
+            total downloads &bull;{' '}
+          </span>
           <a
             href={release.html_url}
             target="_blank"
