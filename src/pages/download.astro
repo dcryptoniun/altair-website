@@ -11,10 +11,6 @@ const release = loadLatestRelease();
 const repoStats = loadRepoStats();
 const setupAsset = findReleaseAsset(release, (n) => n.endsWith('-setup.exe'));
 const portableAsset = findReleaseAsset(release, (n) => n.endsWith('-portable.zip'));
-const standaloneAsset = findReleaseAsset(
-  release,
-  (n) => n.endsWith('-windows-x64.exe') && !n.endsWith('-setup.exe'),
-);
 const checksumAsset = findReleaseAsset(release, (n) => n === 'SHA256SUMS.txt');
 
 const artifacts = [
@@ -33,14 +29,6 @@ const artifacts = [
     title: 'Portable ZIP Archive',
     subtitle: 'Extract anywhere. Includes altair.portable for self-contained settings.',
     asset: portableAsset,
-  },
-  {
-    id: 'standalone',
-    badge: 'Single Binary',
-    badgeClass: 'bg-white/10 text-slate-300 border-white/15',
-    title: 'Standalone Executable',
-    subtitle: 'Direct single-file x64 binary with zero packaging wrapper.',
-    asset: standaloneAsset,
   },
 ].filter((item) => item.asset !== undefined);
 
@@ -97,7 +85,7 @@ const publishedDate = new Date(release.published_at).toLocaleDateString('en-US',
     </div>
 
     <!-- Artifact Cards -->
-    <div class="mt-10 grid gap-5 lg:grid-cols-3">
+    <div class="mt-10 grid gap-5 md:grid-cols-2">
       {artifacts.map(({ id, badge, badgeClass, title, subtitle, asset }) => {
         if (!asset) return null;
         const psCommand = `(Get-FileHash ".\\${asset.name}" -Algorithm SHA256).Hash -eq "${asset.sha256}"`;
@@ -130,7 +118,7 @@ const publishedDate = new Date(release.published_at).toLocaleDateString('en-US',
                 href={asset.browser_download_url}
                 class="inline-flex items-center justify-center rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
               >
-                Download {id === 'setup' ? 'Installer' : id === 'portable' ? 'Portable ZIP' : 'EXE'}
+                Download {id === 'setup' ? 'Installer' : 'Portable ZIP'}
               </a>
               {asset.sha256 && (
                 <button
