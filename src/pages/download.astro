@@ -147,7 +147,7 @@ const publishedDate = new Date(release.published_at).toLocaleDateString('en-US',
       </div>
 
       <div class="altair-card p-6">
-        <h3 class="text-base font-semibold text-white">System Requirements &amp; SmartScreen</h3>
+        <h3 class="text-base font-semibold text-white">System Requirements &amp; SmartScreen / Antivirus</h3>
         <ul class="mt-3 space-y-2 text-sm text-slate-400">
           <li>
             <strong class="text-slate-200">OS:</strong> Windows 10 (1809+) or Windows 11, x86_64
@@ -156,9 +156,7 @@ const publishedDate = new Date(release.published_at).toLocaleDateString('en-US',
             <strong class="text-slate-200">Graphics:</strong> DirectX 11 / Vulkan compatible GPU (standard Windows WDDM driver)
           </li>
           <li>
-            <strong class="text-slate-200">SmartScreen Note:</strong> Unsigned community builds may
-            show a Windows Defender SmartScreen prompt — click <em>More info &rarr; Run anyway</em>{' '}
-            after checking the SHA-256 hash above.
+            <strong class="text-slate-200">SmartScreen &amp; AV False Positives:</strong> Release binaries are currently unsigned (open-source code signing is pending), so Windows Defender SmartScreen or minor AV ML heuristics can occasionally trigger a false positive. Review the ClamAV + VirusTotal v3 summary on the release, verify <code class="text-slate-200">SHA256SUMS.txt</code>, or run <code class="text-slate-200">gh attestation verify &lt;file&gt; --repo dcryptoniun/AltairAppStore</code> before clicking <em>More info &rarr; Run anyway</em>.
           </li>
         </ul>
       </div>
