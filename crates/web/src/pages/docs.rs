@@ -2,13 +2,74 @@ use crate::deeplink::copy_to_clipboard;
 use crate::state::AppState;
 use leptos::prelude::*;
 
-const CLI_DOCS_CODE: &str = "# Launch or focus the Altair desktop UI\naltair ui\n\n# Sync the nightly SHA-256 verified community catalog\naltair sync\n\n# List pending updates (respecting pinned, ignored & self-updating apps)\naltair check\n\n# Upgrade all actionable packages (or target a specific ID)\naltair update --all\naltair update --id Git.Git\n\n# Export installed apps (.toml bundle, winget JSON, or .ps1 script)\naltair export --format toml --out apps.toml\naltair export --format winget-json --out apps.json\naltair export --format ps1 --out setup.ps1\n\n# Restore packages from an Altair .toml pack, UniGetUI .ubundle, or winget JSON\naltair restore --file setup.ubundle";
+const CLI_DOCS_CODE: &str = "# Launch or focus the Altair desktop UI\naltair ui\n\n# Sync the nightly SHA-256 verified catalog & Scoop buckets\naltair sync\n\n# Check pending updates across enabled sources\naltair check\n\n# Upgrade all actionable packages (or target a specific ID)\naltair update --all\naltair update --id Git.Git\naltair update --id npm:@typescript/native-preview\n\n# Export installed apps (.toml bundle, winget JSON, or .ps1 script)\naltair export --format toml --out apps.toml\naltair export --format winget-json --out apps.json\naltair export --format ps1 --out setup.ps1\n\n# Restore from Altair .toml, UniGetUI .ubundle/.json, or winget JSON\naltair restore --file setup.ubundle";
 
-const BUILD_CODE: &str = "git clone https://github.com/dcryptoniun/AltairAppStore.git\ncd AltairAppStore\ncargo test --workspace --locked\ncargo build --locked -p altair-app --release";
+const CATALOG_TOML_SNIPPET: &str = "[[apps]]\nslug = \"sharex\"\nname = \"ShareX\"\npublisher = \"ShareX Team\"\nsummary = \"Open-source screen capture, file sharing, and productivity tool.\"\ndescription = \"Optional multi-sentence description shown on App Detail.\"\ncategories = [\"utilities\", \"design\"]\ntags = [\"screenshot\", \"recorder\", \"foss\"]\nbadges = [\"foss\", \"portable\", \"verified\", \"no-telemetry\"]\nlicense = \"GPL-3.0\"\nhomepage = \"https://getsharex.com/\"\nrepository = \"https://github.com/ShareX/ShareX\"\npopularity_score = 88\n\n[apps.sources]\nwinget = \"ShareX.ShareX\"\nscoop = \"extras/sharex\"\n# Optional:\n# choco = \"sharex\"\n# github_repo = \"ShareX/ShareX\"\n# github_setup_asset = \"ShareX-{version}-setup.exe\"\n# github_portable_asset = \"ShareX-*-portable.zip\"\n# github_arm64_asset = \"ShareX-*-arm64.exe\"\nportable_available = true";
+
+const BUILD_CODE: &str = "git clone https://github.com/dcryptoniun/AltairAppStore.git\ncd AltairAppStore\ncargo test --workspace --locked\ncargo clippy --workspace --all-targets --locked -- -D warnings\ncargo run --locked -p altair-app\n# Build Windows installer (requires Inno Setup):\n.\\packaging\\windows\\build-installer.ps1";
+
+#[component]
+fn CopyCodeBlock(title: &'static str, code: String) -> impl IntoView {
+    let state = expect_context::<AppState>();
+    let copy_val = code.clone();
+
+    view! {
+        <div class="mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-canvas">
+            <div class="flex items-center justify-between gap-2 border-b border-white/[0.06] bg-surface-2/60 px-3.5 py-1.5">
+                <span class="font-mono text-[10.5px] uppercase tracking-wider text-ink-tertiary">
+                    {title}
+                </span>
+                <button
+                    type="button"
+                    on:click=move |_| {
+                        copy_to_clipboard(&copy_val);
+                        state.show_toast(format!("Copied {title} snippet."));
+                    }
+                    class="cursor-pointer font-mono text-[11px] text-signal hover:underline"
+                >
+                    "Copy"
+                </button>
+            </div>
+            <pre class="overflow-x-auto p-3.5 font-mono text-[11.5px] leading-relaxed text-[#cfd7e6]">
+                <code>{code}</code>
+            </pre>
+        </div>
+    }
+}
 
 #[component]
 pub fn DocsPage() -> impl IntoView {
-    let state = expect_context::<AppState>();
+    let badge_slug = RwSignal::new("powertoys".to_string());
+    let badge_auto_open = RwSignal::new(true);
+
+    let toc = [
+        ("#quickstart", "Quick Start"),
+        ("#cli", "Headless CLI"),
+        ("#deeplinks", "Deeplinks"),
+        ("#badges", "README Badges"),
+        ("#catalog", "Catalog & PRs"),
+        ("#updates", "Updates & Providers"),
+        ("#themes", "Themes & Locales"),
+        ("#security", "Security & Build"),
+    ];
+
+    let target_url = move || {
+        let raw = badge_slug.get();
+        let clean = raw
+            .trim()
+            .trim_matches('/')
+            .to_ascii_lowercase()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect::<String>();
+        let slug = if clean.is_empty() {
+            "your-app".to_string()
+        } else {
+            clean
+        };
+        let suffix = if badge_auto_open.get() { "?launch=1" } else { "" };
+        format!("https://altair.gerstudio.com/apps/{slug}{suffix}")
+    };
 
     view! {
         <section class="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
@@ -17,129 +78,283 @@ pub fn DocsPage() -> impl IntoView {
                     "Documentation"
                 </div>
                 <h1 class="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                    "Getting Started & Power-User Guide"
+                    "Altair App Store Guide"
                 </h1>
                 <p class="mt-2 text-sm text-ink-secondary sm:text-base">
-                    "Everything you need to run Altair natively on Windows 10/11, automate installs via CLI, carry it on USB, customize themes, and contribute curated apps."
+                    "Complete reference synced across "
+                    <a href="https://github.com/dcryptoniun/AltairAppStore" target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">"AltairAppStore"</a>
+                    ", "
+                    <a href="https://github.com/dcryptoniun/altair-catalog" target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">"altair-catalog"</a>
+                    ", and "
+                    <a href="https://github.com/dcryptoniun/altair-website" target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">"altair-website"</a>
+                    "."
                 </p>
+
+                // Quick Jump Bar
+                <nav aria-label="Documentation sections" class="mt-5 flex flex-wrap gap-1.5">
+                    {toc.into_iter().map(|(href, label)| view! {
+                        <a
+                            href=href
+                            class="rounded-lg border border-white/[0.08] bg-surface-1 px-2.5 py-1 text-xs text-ink-secondary transition-colors hover:border-white/[0.18] hover:text-ink"
+                        >
+                            {label}
+                        </a>
+                    }).collect_view()}
+                </nav>
             </div>
 
             <div class="mt-8 space-y-5">
-                <article class="surface-panel rounded-2xl p-6 sm:p-7">
+                // 1. Quick Start & Portable Mode
+                <article id="quickstart" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
                     <h2 class="text-lg font-semibold text-ink">"1. Quick Start & Portable Mode"</h2>
                     <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
                         "Standard installs store settings, SQLite FTS5 catalog cache, and theme overrides under "
                         <code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-ink">"%LocalAppData%\\com.dc.Altair\\"</code>
-                        ". To run in "
-                        <strong class="text-ink">"Portable Mode"</strong>
-                        " from any folder or USB drive:"
+                        ". Choose between two Windows x64 distributions:"
                     </p>
                     <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
-                        <li>"Use the Portable ZIP release (ships with " <code class="font-mono text-xs text-ink">"altair.portable"</code> "), or create an empty file named " <code class="font-mono text-xs text-ink">"altair.portable"</code> " next to " <code class="font-mono text-xs text-ink">"altair.exe"</code> "."</li>
-                        <li>"When present, Altair reads and writes configuration, SQLite databases, and icon caches inside local " <code class="font-mono text-xs text-ink">"./data"</code> " and " <code class="font-mono text-xs text-ink">"./cache"</code> " folders."</li>
-                        <li>"The Windows Setup Installer registers Altair on " <code class="font-mono text-xs text-ink">"PATH"</code> " by default (toggleable in Settings → Shortcuts)."</li>
+                        <li><strong class="text-ink">"Setup Installer ("<code class="font-mono text-xs">"setup.exe"</code>"): "</strong>"Start Menu integration, optional sign-in autostart, default Windows "<code class="font-mono text-xs">"PATH"</code>" CLI registration, and clean uninstall."</li>
+                        <li><strong class="text-ink">"Portable ZIP ("<code class="font-mono text-xs">"portable.zip"</code>"): "</strong>"Extract anywhere or onto a USB drive. Ships with "<code class="font-mono text-xs text-ink">"altair.portable"</code>" so config, SQLite cache, and icons stay self-contained inside "<code class="font-mono text-xs">"./data"</code>" and "<code class="font-mono text-xs">"./cache"</code>"."</li>
+                        <li><strong class="text-ink">"Graphics & OS: "</strong>"Windows 10 (1809+) or Windows 11 x64 with a standard WDDM DirectX 11 / Vulkan GPU driver."</li>
                     </ul>
                 </article>
 
-                <article id="cli" class="surface-panel rounded-2xl p-6 sm:p-7">
-                    <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-lg font-semibold text-ink">"2. Headless CLI & Automation"</h2>
-                        <button
-                            type="button"
-                            on:click=move |_| {
-                                copy_to_clipboard(CLI_DOCS_CODE);
-                                state.show_toast("Copied CLI commands.");
-                            }
-                            class="cursor-pointer font-mono text-[11px] text-signal hover:underline"
-                        >
-                            "Copy"
-                        </button>
-                    </div>
+                // 2. Headless CLI
+                <article id="cli" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <h2 class="text-lg font-semibold text-ink">"2. Headless CLI & Automation"</h2>
                     <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
                         "Altair ships a dual-subsystem launcher ("
                         <code class="font-mono text-xs text-ink">"altair.com"</code>
                         " alongside "
                         <code class="font-mono text-xs text-ink">"altair.exe"</code>
-                        ") so PowerShell and CMD receive live stdout, pipe support, and accurate exit codes:"
+                        ") so PowerShell and Command Prompt receive live stdout, pipe support, and accurate exit codes:"
                     </p>
-                    <pre class="mt-4 overflow-x-auto rounded-xl border border-white/[0.07] bg-canvas p-4 font-mono text-xs leading-relaxed text-[#cfd7e6]">
-                        <code>{CLI_DOCS_CODE}</code>
-                    </pre>
+                    <CopyCodeBlock title="PowerShell / CMD" code=CLI_DOCS_CODE.to_string() />
                     <ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
-                        <li><strong class="text-ink">"Exit Codes: "</strong><code class="font-mono text-xs text-ink">"0"</code>" Success · "<code class="font-mono text-xs text-ink">"1"</code>" Failed · "<code class="font-mono text-xs text-ink">"2"</code>" Invalid args · "<code class="font-mono text-xs text-ink">"3"</code>" Provider unavailable · "<code class="font-mono text-xs text-ink">"4"</code>" Partial batch failure."</li>
-                        <li><strong class="text-ink">"GUI & Protocol Flags: "</strong><code class="font-mono text-xs text-ink">"--minimized"</code>", "<code class="font-mono text-xs text-ink">"--open-window"</code>", "<code class="font-mono text-xs text-ink">"--background-check"</code>", and "<code class="font-mono text-xs text-ink">"--open-uri altair://updates"</code>"."</li>
+                        <li><strong class="text-ink">"Exit Codes: "</strong><code class="font-mono text-xs text-ink">"0"</code>" Success / up to date · "<code class="font-mono text-xs text-ink">"1"</code>" Failed · "<code class="font-mono text-xs text-ink">"2"</code>" Invalid args/ID · "<code class="font-mono text-xs text-ink">"3"</code>" Provider unavailable · "<code class="font-mono text-xs text-ink">"4"</code>" Partial batch failure."</li>
+                        <li><strong class="text-ink">"GUI & Scheduler Flags: "</strong><code class="font-mono text-xs text-ink">"--minimized"</code>", "<code class="font-mono text-xs text-ink">"--open-window"</code>", "<code class="font-mono text-xs text-ink">"--background-check"</code>", and "<code class="font-mono text-xs text-ink">"--open-uri <altair://...>"</code>"."</li>
                     </ul>
                 </article>
 
-                <article class="surface-panel rounded-2xl p-6 sm:p-7">
-                    <h2 class="text-lg font-semibold text-ink">"3. External Community Catalog & Starter Packs"</h2>
+                // 3. Protocol Deeplinks
+                <article id="deeplinks" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <h2 class="text-lg font-semibold text-ink">"3. Protocol Deeplinks (altair://)"</h2>
                     <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
-                        "Altair syncs nightly-verified manifests from "
-                        <a
-                            href="https://github.com/dcryptoniun/altair-catalog"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-signal hover:underline"
-                        >
-                            "dcryptoniun/altair-catalog"
+                        "Altair registers the "
+                        <code class="font-mono text-xs text-ink">"altair://"</code>
+                        " URL protocol under "
+                        <code class="font-mono text-xs text-ink">"HKCU\\Software\\Classes\\altair"</code>
+                        " (zero admin required; dev builds register "
+                        <code class="font-mono text-xs text-ink">"altair-dev://"</code>
+                        "):"
+                    </p>
+                    <div class="mt-3 overflow-x-auto rounded-xl border border-white/[0.07]">
+                        <table class="w-full min-w-[480px] text-left text-xs">
+                            <thead class="border-b border-white/[0.07] bg-surface-2/70 font-mono text-[10px] uppercase tracking-wider text-ink-tertiary">
+                                <tr>
+                                    <th class="px-3.5 py-2.5">"URI"</th>
+                                    <th class="px-3.5 py-2.5">"Action"</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/[0.06] text-ink-secondary">
+                                <tr>
+                                    <td class="px-3.5 py-2 font-mono text-ink">"altair://open"</td>
+                                    <td class="px-3.5 py-2">"Show or focus Altair Home."</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3.5 py-2 font-mono text-ink">"altair://updates"</td>
+                                    <td class="px-3.5 py-2">"Open the Updates Center."</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3.5 py-2 font-mono text-ink">"altair://queue"</td>
+                                    <td class="px-3.5 py-2">"Open the Activity Queue."</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3.5 py-2 font-mono text-ink">"altair://app/<slug>"</td>
+                                    <td class="px-3.5 py-2">"Open the App Detail screen for a catalog slug (or search Browse if uncurated)."</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3.5 py-2 font-mono text-ink">"altair://install?id=<id>&source=<src>"</td>
+                                    <td class="px-3.5 py-2">"Open App Detail matching the exact case-sensitive WinGet/Scoop/Choco/GitHub ID — or pre-fill Browse search automatically."</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mt-3 text-xs leading-relaxed text-ink-tertiary">
+                        <strong class="text-ink-secondary">"Version note: "</strong>
+                        "Direct App Detail & auto-search deeplink routing was added on "
+                        <code class="font-mono text-ink-secondary">"main"</code>
+                        " after "
+                        <code class="font-mono text-ink-secondary">"v0.6.2"</code>
+                        " (PR #61). On "
+                        <code class="font-mono text-ink-secondary">"v0.6.2"</code>
+                        ", app links launch Altair to the Home screen cleanly; the next desktop release unlocks direct App Detail opening and automatic Browse search."
+                    </p>
+                </article>
+
+                // 4. Developer Badges & Embeds
+                <article id="badges" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <h2 class="text-lg font-semibold text-ink">"4. Developer Badges & Embeds"</h2>
+                            <img
+                                src="/badge.svg"
+                                alt="Listed on Altair"
+                                width="102"
+                                height="20"
+                                class="h-5 w-auto rounded-[3px]"
+                            />
+                        </div>
+                        <a href="/badge.svg" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-signal hover:underline">
+                            "Open badge.svg ↗"
                         </a>
-                        " ("
+                    </div>
+
+                    <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
+                        "Is your app listed on Altair? Embed the official "
+                        <code class="font-mono text-xs text-ink">"listed on | Altair"</code>
+                        " badge anywhere — GitHub/GitLab READMEs, documentation sites, landing pages, PyPI/crates.io descriptions, or forums. Use the interactive generator below to customize your exact catalog slug:"
+                    </p>
+
+                    // Interactive slug + auto-open configurator
+                    <div class="mt-4 flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-surface-2/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                            <label for="badge-slug-input" class="shrink-0 font-mono text-[11px] text-ink-tertiary">
+                                "App slug:"
+                            </label>
+                            <input
+                                id="badge-slug-input"
+                                type="text"
+                                prop:value=move || badge_slug.get()
+                                on:input=move |ev| badge_slug.set(event_target_value(&ev))
+                                placeholder="e.g. powertoys"
+                                class="h-8 w-full max-w-[220px] rounded-lg border border-white/[0.1] bg-canvas px-2.5 font-mono text-xs text-ink focus:border-signal/60 focus:outline-none"
+                            />
+                        </div>
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary select-none">
+                            <input
+                                type="checkbox"
+                                prop:checked=move || badge_auto_open.get()
+                                on:change=move |ev| badge_auto_open.set(event_target_checked(&ev))
+                                class="accent-[#38bdf8]"
+                            />
+                            <span>"Auto-open in Altair ("<code class="font-mono text-[11px] text-ink">"?launch=1"</code>")"</span>
+                        </label>
+                    </div>
+
+                    // Copyable snippets for every format
+                    {move || {
+                        let url = target_url();
+                        let md = format!("[![Listed on Altair](https://altair.gerstudio.com/badge.svg)]({url})");
+                        let html = format!(
+                            "<a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\">\n  <img src=\"https://altair.gerstudio.com/badge.svg\" alt=\"Listed on Altair\" width=\"102\" height=\"20\" />\n</a>"
+                        );
+                        let rst = format!(
+                            ".. image:: https://altair.gerstudio.com/badge.svg\n   :target: {url}\n   :alt: Listed on Altair"
+                        );
+                        let asciidoc = format!(
+                            "image:https://altair.gerstudio.com/badge.svg[Listed on Altair,link={url}]"
+                        );
+                        let bbcode = format!(
+                            "[url={url}][img]https://altair.gerstudio.com/badge.svg[/img][/url]"
+                        );
+                        view! {
+                            <div class="mt-2 space-y-2.5">
+                                <CopyCodeBlock title="Markdown (GitHub · GitLab · Codeberg · npm · crates.io)" code=md />
+                                <CopyCodeBlock title="HTML (Websites · Astro · Next.js · Docs · Blogs)" code=html />
+                                <CopyCodeBlock title="reStructuredText (PyPI · Sphinx · Read the Docs)" code=rst />
+                                <CopyCodeBlock title="AsciiDoc (Asciidoctor · Antora)" code=asciidoc />
+                                <CopyCodeBlock title="BBCode (Forums & Communities)" code=bbcode />
+                            </div>
+                        }
+                    }}
+
+                    <ul class="mt-4 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-ink-secondary">
+                        <li><strong class="text-ink">"Why ?launch=1 instead of altair://? "</strong>"GitHub, GitLab, and PyPI strip JavaScript and reject non-HTTPS links inside READMEs. Linking to "<code class="font-mono text-ink">"?launch=1"</code>" routes through HTTPS, attempts to open Altair directly on arrival, and stays cleanly on your app's web page if Altair isn't installed."</li>
+                        <li><strong class="text-ink">"Finding your slug: "</strong>"Open your app on "<a href="/catalog" class="text-signal hover:underline">"/catalog"</a>" and copy the segment after "<code class="font-mono text-ink">"/apps/"</code>" (or copy the pre-built Markdown card straight from your app's detail page)."</li>
+                        <li><strong class="text-ink">"Badge asset URL: "</strong><code class="font-mono text-ink">"https://altair.gerstudio.com/badge.svg"</code>" is served as immutable-cached "<code class="font-mono text-ink">"image/svg+xml"</code>" (102×20 px, crisp at any DPI)."</li>
+                    </ul>
+                </article>
+
+                // 5. External Community Catalog & 1-PR App Submissions
+                <article id="catalog" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <h2 class="text-lg font-semibold text-ink">"5. External Catalog & 1-PR App Submissions"</h2>
+                    <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
+                        "Altair consumes nightly SHA-256-verified SQLite FTS5 feeds ("
                         <code class="font-mono text-xs text-ink">"catalog.sqlite.zst"</code>
                         " + "
                         <code class="font-mono text-xs text-ink">"manifest.json"</code>
-                        ") with mandatory 64-char SHA-256 verification and automatic rollback on failure."
+                        ") built from "
+                        <a href="https://github.com/dcryptoniun/altair-catalog" target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">"dcryptoniun/altair-catalog"</a>
+                        ". Add your Windows app in a single PR with zero merge conflicts by creating "
+                        <code class="font-mono text-xs text-ink">"catalog/apps/<slug>.toml"</code>
+                        ":"
                     </p>
-                    <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
-                        <li>"Multi-select batch operations across Discover, Browse, Updates, Library, and Startup Apps."</li>
-                        <li>"Import UniGetUI " <code class="font-mono text-xs text-ink">".ubundle"</code> ", WinGet JSON, or Altair " <code class="font-mono text-xs text-ink">".toml"</code> " packs from disk or GitHub Gists."</li>
-                        <li>"Contribute new apps with a single " <code class="font-mono text-xs text-ink">"catalog/apps/&lt;slug&gt;.toml"</code> " PR — zero binary rebuild required."</li>
+                    <CopyCodeBlock title="catalog/apps/<slug>.toml" code=CATALOG_TOML_SNIPPET.to_string() />
+                    <ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
+                        <li><strong class="text-ink">"Exact Source Verification: "</strong>"Verify case-sensitive WinGet IDs via "<code class="font-mono text-xs">"winget show --id <Id> --exact"</code>", prefix Scoop buckets ("<code class="font-mono text-xs">"main/"</code>", "<code class="font-mono text-xs">"extras/"</code>", "<code class="font-mono text-xs">"games/"</code>"), and verify "<code class="font-mono text-xs">"--scope user"</code>" before marking "<code class="font-mono text-xs">"no_admin_required = true"</code>"."</li>
+                        <li><strong class="text-ink">"GitHub Asset Hints: "</strong>"Use "<code class="font-mono text-xs">"github_setup_asset"</code>", "<code class="font-mono text-xs">"github_portable_asset"</code>", and "<code class="font-mono text-xs">"github_arm64_asset"</code>" (supporting "<code class="font-mono text-xs">"{version}"</code>", "<code class="font-mono text-xs">"{tag}"</code>", and "<code class="font-mono text-xs">"*"</code>") when a release ships multiple Windows files."</li>
+                        <li><strong class="text-ink">"Categories: "</strong><code class="font-mono text-[11px] text-ink-secondary">"browsers, developer, media, design, productivity, utilities, customization, hardware, gaming, security, communication, ai, cloud, education, finance, foss-gems"</code>"."</li>
+                        <li><strong class="text-ink">"Local Check: "</strong>"Run "<code class="font-mono text-xs text-ink">"python3 scripts/build_catalog.py --check"</code>" before opening your PR. Merged apps publish automatically in the nightly catalog release without waiting for an Altair binary update."</li>
                     </ul>
                 </article>
 
-                <article class="surface-panel rounded-2xl p-6 sm:p-7">
-                    <h2 class="text-lg font-semibold text-ink">"4. Safe Updates, Providers & OS Hygiene"</h2>
-                    <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
-                        <li><strong class="text-ink">"Notify Me Default: "</strong>"Fresh installs alert you to updates before modifying packages instead of silently auto-updating on launch."</li>
-                        <li><strong class="text-ink">"Ignore List & Version Pins: "</strong>"Managed directly inside Library → Ignore List with searchable Ignored Applications and Skipped Versions sections."</li>
-                        <li><strong class="text-ink">"Package Source Health: "</strong>"Collapsible provider status bar in Updates highlighting operational vs. degraded providers with single-provider Retry."</li>
-                        <li><strong class="text-ink">"Skip Self-Updating Apps & Edge Guard: "</strong>"Avoids conflicting updates for Discord, VS Code, Chrome, and OS-managed Microsoft Edge by default."</li>
-                        <li><strong class="text-ink">"Startup Apps (Ctrl+9) & Single-UAC Batching: "</strong>"Toggle Run entries cleanly and batch Machine-scope MSIs & Chocolatey installs under one UAC prompt using PowerShell 7 when installed."</li>
-                    </ul>
-                </article>
-
-                <article class="surface-panel rounded-2xl p-6 sm:p-7">
-                    <h2 class="text-lg font-semibold text-ink">"5. Themes, Settings Backup & Fluent Localization"</h2>
-                    <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
-                        "Customize Midnight OLED and dark/light presets via declarative "
-                        <code class="font-mono text-xs text-ink">".toml"</code>
-                        " theme files, Windows Mica/Acrylic backdrops, font scaling (90%–115%), and export/import settings ("
-                        <code class="font-mono text-xs text-ink">"altair-settings-*.toml"</code>
-                        ") in Settings → Backup & Sync (excluding Credential Manager secrets)."
-                    </p>
-                    <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
-                        "Ships with 8 built-in Project Fluent locales ("
-                        <code class="font-mono text-xs text-ink">"en-US, de-DE, es-ES, fr-FR, hi-IN, ja-JP, pt-BR, zh-CN"</code>
-                        ") with live reload via Settings → General → Open Locales Folder."
-                    </p>
-                </article>
-
-                <article class="surface-panel rounded-2xl p-6 sm:p-7">
-                    <div class="flex items-center justify-between gap-2">
-                        <h2 class="text-lg font-semibold text-ink">"6. Building from Source"</h2>
-                        <button
-                            type="button"
-                            on:click=move |_| {
-                                copy_to_clipboard(BUILD_CODE);
-                                state.show_toast("Copied build commands.");
-                            }
-                            class="cursor-pointer font-mono text-[11px] text-signal hover:underline"
-                        >
-                            "Copy"
-                        </button>
+                // 6. Safe Updates, Package Sources & OS Hygiene
+                <article id="updates" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <h2 class="text-lg font-semibold text-ink">"6. Safe Updates, Package Providers & OS Hygiene"</h2>
+                    <div class="mt-3 overflow-x-auto rounded-xl border border-white/[0.07]">
+                        <table class="w-full min-w-[460px] text-left text-xs">
+                            <thead class="border-b border-white/[0.07] bg-surface-2/70 font-mono text-[10px] uppercase tracking-wider text-ink-tertiary">
+                                <tr>
+                                    <th class="px-3.5 py-2.5">"Group"</th>
+                                    <th class="px-3.5 py-2.5">"Supported Sources"</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/[0.06] text-ink-secondary">
+                                <tr>
+                                    <td class="px-3.5 py-2 font-medium text-ink">"Desktop & Store"</td>
+                                    <td class="px-3.5 py-2">"WinGet, Microsoft Store (msstore), Scoop (unprivileged), Chocolatey (UAC), GitHub Releases"</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3.5 py-2 font-medium text-ink">"Global Dev Tools"</td>
+                                    <td class="px-3.5 py-2">"npm, pipx, uv tool, .NET Global Tools, Cargo, PowerShell Gallery (CurrentUser), Bun, pip (off), vcpkg (off)"</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3.5 py-2 font-medium text-ink">"Inventory Only"</td>
+                                    <td class="px-3.5 py-2">"Windows Registry (ARP) surfaces existing desktop installs alongside managed providers"</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
-                    <pre class="mt-3 overflow-x-auto rounded-xl border border-white/[0.07] bg-canvas p-4 font-mono text-xs leading-relaxed text-[#cfd7e6]">
-                        <code>{BUILD_CODE}</code>
-                    </pre>
+                    <ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
+                        <li><strong class="text-ink">"Notify Me Default: "</strong>"Fresh installs alert you to updates before modifying apps instead of silently auto-updating on launch (Silent Auto-Update is opt-in)."</li>
+                        <li><strong class="text-ink">"Review Update Plan & Smart Guards: "</strong>"Previews versions, scope, UAC, running conflicts, and installer-host changes while respecting Gaming/Fullscreen, Metered Network, Battery Saver, and Quiet Hours guards."</li>
+                        <li><strong class="text-ink">"Ignore List & Exclusions: "</strong>"Managed inside Library → Ignore List (separate Ignored Applications and Skipped Versions sections), keeping self-updaters and OS-managed Microsoft Edge skipped safely by default."</li>
+                        <li><strong class="text-ink">"Startup Manager (Ctrl+9), Duplicates & Cleanup: "</strong>"Inspect Registry Run keys (incl. WOW6432Node), Startup folders, logon/boot Scheduled Tasks, and MSIX startup entries; detect duplicate installs safely; sweep leftover files on uninstall."</li>
+                        <li><strong class="text-ink">"Backups & Settings Export: "</strong>"Export/import installed apps (.toml, UniGetUI .ubundle/.json, WinGet JSON, .ps1), schedule backups with optional GitHub Secret Gist sync, and export/import app settings (excluding Credential Manager tokens)."</li>
+                    </ul>
+                </article>
+
+                // 7. Themes & Fluent Localization
+                <article id="themes" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <h2 class="text-lg font-semibold text-ink">"7. Themes, Shortcuts & Fluent Localization"</h2>
+                    <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
+                        <li><strong class="text-ink">"Native Customization: "</strong>"6 built-in themes plus custom "<code class="font-mono text-xs">".toml"</code>" imports, Mica/Acrylic/Solid backdrops, Windows accent sync, custom "<code class="font-mono text-xs">"#RRGGBB"</code>" accents, 90%–115% UI scaling, Command Palette ("<code class="font-mono text-xs">"Ctrl+K"</code>"), rebindable shortcuts, and Reduced Motion support."</li>
+                        <li><strong class="text-ink">"8 Built-In Locales (Project Fluent): "</strong><code class="font-mono text-xs text-ink">"en-US, de-DE, es-ES, fr-FR, hi-IN, ja-JP, pt-BR, zh-CN"</code>" with automatic Windows locale detection and live reload via Settings → General → Open Locales Folder."</li>
+                        <li><strong class="text-ink">"Contributing Translations: "</strong>"Copy "<code class="font-mono text-xs">"assets/locales/en-US/main.ftl"</code>" and validate with "<code class="font-mono text-xs text-ink">"python .github/scripts/i18n_check.py --strict"</code>"."</li>
+                    </ul>
+                </article>
+
+                // 8. Security & Building from Source
+                <article id="security" class="surface-panel min-w-0 rounded-2xl p-6 sm:p-7 scroll-mt-20">
+                    <h2 class="text-lg font-semibold text-ink">"8. Security Model & Building from Source"</h2>
+                    <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
+                        <li><strong class="text-ink">"Fail-Closed Integrity: "</strong>"Self-updates and remote catalog sync require valid HTTPS GitHub endpoints, 64-character SHA-256 digests, bounded decompression, Zip Slip guards, and SQLite "<code class="font-mono text-xs">"PRAGMA integrity_check"</code>" with "<code class="font-mono text-xs">".bak"</code>" rollback."</li>
+                        <li><strong class="text-ink">"Least-Privilege UAC & Secrets: "</strong>"The desktop GUI always runs unprivileged; Machine-scope operations batch through the allowlisted native Rust "<code class="font-mono text-xs">"altair-elevator.exe"</code>" helper. Scoop user-scope installs never elevate. Optional GitHub PATs live encrypted inside Windows Credential Manager."</li>
+                        <li><strong class="text-ink">"Injection & SSRF Guards: "</strong>"Package IDs, versions, and buckets are strictly validated without "<code class="font-mono text-xs">"cmd /C"</code>" shell interpolation; image/README fetches enforce timeouts, size caps, dimension limits, and block private/loopback IP literals."</li>
+                        <li><strong class="text-ink">"Release Scanning & Provenance: "</strong>"Every release runs "<code class="font-mono text-xs">"cargo-audit"</code>", ClamAV, VirusTotal v3 summaries, and SLSA Build Provenance ("<code class="font-mono text-xs">"gh attestation verify"</code>"). Report vulnerabilities privately via "<a href="https://github.com/dcryptoniun/AltairAppStore/security/advisories/new" target="_blank" rel="noopener noreferrer" class="text-signal hover:underline">"GitHub Security Advisories"</a>"."</li>
+                    </ul>
+                    <CopyCodeBlock title="Build from Source (Windows 10/11)" code=BUILD_CODE.to_string() />
                 </article>
             </div>
         </section>
