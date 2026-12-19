@@ -2,37 +2,57 @@ use leptos::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
-use wasm_bindgen::JsValue;
 use wasm_bindgen::closure::Closure;
 
 #[derive(Clone, Copy)]
 struct Star {
-    x: f64, // normalized 0.0..1.0
-    y: f64, // normalized 0.0..1.0
+    x: f64, // normalized 0.0..1.0 (continuously drifted)
+    y: f64, // normalized 0.0..1.0 (continuously drifted)
     depth: f64,
     radius: f64,
     base_alpha: f64,
     twinkle_phase: f64,
     twinkle_speed: f64,
+    twinkle_phase_2: f64,
+    twinkle_speed_2: f64,
+    drift_vx: f64,
+    drift_vy: f64,
+    blink_cooldown: f64, // seconds until next gentle random blink
+    blink_progress: f64, // 0.0 when idle, >0.0..1.0 during blink pulse
     tint: &'static str,
+}
+
+#[derive(Clone, Copy)]
+struct ShootingStar {
+    x: f64,
+    y: f64,
+    vx: f64,
+    vy: f64,
+    life: f64,
+    max_life: f64,
+    length: f64,
 }
 
 struct GalaxyState {
     stars: Vec<Star>,
-    mouse_x: f64,      // normalized -1.0..1.0
-    mouse_y: f64,      // normalized -1.0..1.0
-    smooth_x: f64,     // damped -1.0..1.0
-    smooth_y: f64,     // damped -1.0..1.0
-    cursor_px_x: f64,  // viewport px
-    cursor_px_y: f64,  // viewport px
+    seed: u64,
+    meteor: Option<ShootingStar>,
+    next_meteor_in: f64,
+    mouse_x: f64,     // normalized -1.0..1.0
+    mouse_y: f64,     // normalized -1.0..1.0
+    smooth_x: f64,    // damped -1.0..1.0
+    smooth_y: f64,    // damped -1.0..1.0
+    cursor_px_x: f64, // viewport px
+    cursor_px_y: f64, // viewport px
     cursor_active: bool,
     width: f64,
     height: f64,
     dpr: f64,
     time: f64,
+    last_ts: f64,
 }
 
-/// Deterministic fast PRNG (SplitMix64) so star layout stays balanced and reproducible.
+/// Deterministic fast PRNG (SplitMix64) for balanced star layouts and random blinking.
 fn next_rand(seed: &mut u64) -> f64 {
     *seed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = *seed;
@@ -42,25 +62,36 @@ fn next_rand(seed: &mut u64) -> f64 {
     (z as f64) / (u64::MAX as f64)
 }
 
-fn generate_stars(count: usize) -> Vec<Star> {
-    let mut seed: u64 = 0xA17A_1800_2026_1219;
-    let tints = ["226,236,255", "203,213,225", "186,214,250", "148,197,255"];
+fn generate_stars(count: usize, seed: &mut u64) -> Vec<Star> {
+    let tints = [
+        "235,243,255", // crisp starlight white
+        "212,224,242", // silver-blue
+        "186,216,252", // cool ice blue
+        "148,197,255", // faint Altair sky tint
+        "245,235,216", // subtle warm white giant
+    ];
     let mut out = Vec::with_capacity(count);
     for i in 0..count {
-        // Place ~30% of stars slightly clustered along a gentle diagonal galactic band
+        // Place ~35% of stars gently clustered along a diagonal galactic dust band
         let (x, y) = if i % 3 == 0 {
-            let t = next_rand(&mut seed);
-            let spread = (next_rand(&mut seed) + next_rand(&mut seed) - 1.0) * 0.22;
-            (t, (0.18 + t * 0.64 + spread).clamp(0.0, 1.0))
+            let t = next_rand(seed);
+            let spread = (next_rand(seed) + next_rand(seed) - 1.0) * 0.24;
+            (t, (0.14 + t * 0.72 + spread).clamp(0.0, 1.0))
         } else {
-            (next_rand(&mut seed), next_rand(&mut seed))
+            (next_rand(seed), next_rand(seed))
         };
-        let depth = 0.18 + next_rand(&mut seed) * 0.82;
-        let radius = 0.55 + depth * 1.05;
-        let base_alpha = 0.16 + depth * 0.52;
-        let twinkle_phase = next_rand(&mut seed) * std::f64::consts::TAU;
-        let twinkle_speed = 0.35 + next_rand(&mut seed) * 0.9;
-        let tint_idx = (next_rand(&mut seed) * tints.len() as f64) as usize;
+        let depth = 0.16 + next_rand(seed) * 0.84;
+        let radius = 0.55 + depth * 1.15;
+        let base_alpha = 0.20 + depth * 0.55;
+        let twinkle_phase = next_rand(seed) * std::f64::consts::TAU;
+        let twinkle_speed = 0.65 + next_rand(seed) * 1.75;
+        let twinkle_phase_2 = next_rand(seed) * std::f64::consts::TAU;
+        let twinkle_speed_2 = 1.9 + next_rand(seed) * 2.6;
+        // Slow continuous auto-drift proportional to depth (real 3D parallax feel)
+        let drift_vx = -(0.0022 + depth * 0.0075);
+        let drift_vy = -(0.0008 + depth * 0.0028);
+        let blink_cooldown = 1.2 + next_rand(seed) * 11.0;
+        let tint_idx = (next_rand(seed) * tints.len() as f64) as usize;
         out.push(Star {
             x,
             y,
@@ -69,31 +100,93 @@ fn generate_stars(count: usize) -> Vec<Star> {
             base_alpha,
             twinkle_phase,
             twinkle_speed,
+            twinkle_phase_2,
+            twinkle_speed_2,
+            drift_vx,
+            drift_vy,
+            blink_cooldown,
+            blink_progress: 0.0,
             tint: tints[tint_idx.min(tints.len() - 1)],
         });
     }
     out
 }
 
+fn step_state(st: &mut GalaxyState, dt: f64) {
+    let dt = dt.clamp(0.0, 0.08);
+    st.time += dt;
+    st.smooth_x += (st.mouse_x - st.smooth_x) * (1.0 - (-dt * 4.0).exp());
+    st.smooth_y += (st.mouse_y - st.smooth_y) * (1.0 - (-dt * 4.0).exp());
+
+    // Advance continuous star drift + organic random blink cycles
+    for star in &mut st.stars {
+        star.x = (star.x + star.drift_vx * dt).rem_euclid(1.0);
+        star.y = (star.y + star.drift_vy * dt).rem_euclid(1.0);
+
+        if star.blink_progress > 0.0 {
+            star.blink_progress += dt * 1.65;
+            if star.blink_progress >= 1.0 {
+                star.blink_progress = 0.0;
+                star.blink_cooldown = 2.5 + next_rand(&mut st.seed) * 13.0;
+            }
+        } else {
+            star.blink_cooldown -= dt;
+            if star.blink_cooldown <= 0.0 {
+                star.blink_progress = 0.001;
+            }
+        }
+    }
+
+    // Advance occasional subtle shooting star
+    if let Some(m) = st.meteor.as_mut() {
+        m.life += dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if m.life >= m.max_life {
+            st.meteor = None;
+        }
+    } else {
+        st.next_meteor_in -= dt;
+        if st.next_meteor_in <= 0.0 {
+            let start_x = 0.15 + next_rand(&mut st.seed) * 0.72;
+            let start_y = 0.04 + next_rand(&mut st.seed) * 0.36;
+            let speed = 340.0 + next_rand(&mut st.seed) * 180.0;
+            let angle = 0.42 + next_rand(&mut st.seed) * 0.25; // gentle diagonal downward-left or right
+            let dir = if next_rand(&mut st.seed) > 0.5 { 1.0 } else { -1.0 };
+            st.meteor = Some(ShootingStar {
+                x: start_x * st.width,
+                y: start_y * st.height,
+                vx: dir * speed * angle.cos(),
+                vy: speed * angle.sin(),
+                life: 0.0,
+                max_life: 0.65 + next_rand(&mut st.seed) * 0.35,
+                length: 75.0 + next_rand(&mut st.seed) * 65.0,
+            });
+            st.next_meteor_in = 7.5 + next_rand(&mut st.seed) * 8.5;
+        }
+    }
+}
+
 fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
     let w = st.width;
     let h = st.height;
-    ctx.set_transform(st.dpr, 0.0, 0.0, st.dpr, 0.0, 0.0).ok();
+    let _ = ctx.set_transform(st.dpr, 0.0, 0.0, st.dpr, 0.0, 0.0);
     ctx.clear_rect(0.0, 0.0, w, h);
 
-    // 1. Whisper-faint atmospheric galactic band (monochrome cool slate/ice, zero neon blobs)
-    let band_cx = w * (0.52 + st.smooth_x * -0.02);
-    let band_cy = h * (0.44 + st.smooth_y * -0.02);
-    let band_r = w.max(h) * 0.62;
+    // 1. Subtle breathing deep-space galactic glow band (zero loud neon blobs)
+    let breath = 0.88 + 0.12 * (st.time * 0.22).sin();
+    let band_cx = w * (0.50 + (st.time * 0.04).sin() * 0.05 + st.smooth_x * -0.025);
+    let band_cy = h * (0.42 + (st.time * 0.03).cos() * 0.04 + st.smooth_y * -0.025);
+    let band_r = w.max(h) * 0.64;
     if let Ok(grad) = ctx.create_radial_gradient(band_cx, band_cy, 0.0, band_cx, band_cy, band_r) {
-        let _ = grad.add_color_stop(0.0, "rgba(56, 130, 196, 0.052)");
-        let _ = grad.add_color_stop(0.45, "rgba(30, 48, 78, 0.028)");
+        let _ = grad.add_color_stop(0.0, &format!("rgba(56, 130, 196, {:.4})", 0.058 * breath));
+        let _ = grad.add_color_stop(0.45, &format!("rgba(30, 48, 78, {:.4})", 0.030 * breath));
         let _ = grad.add_color_stop(1.0, "rgba(5, 6, 8, 0.0)");
         ctx.set_fill_style_canvas_gradient(&grad);
         ctx.fill_rect(0.0, 0.0, w, h);
     }
 
-    // Subtle secondary cursor illumination halo (very restrained)
+    // Subtle cursor illumination halo when mouse moves across viewport
     if st.cursor_active {
         if let Ok(cgrad) = ctx.create_radial_gradient(
             st.cursor_px_x,
@@ -103,7 +196,7 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
             st.cursor_px_y,
             240.0,
         ) {
-            let _ = cgrad.add_color_stop(0.0, "rgba(125, 195, 255, 0.045)");
+            let _ = cgrad.add_color_stop(0.0, "rgba(125, 195, 255, 0.048)");
             let _ = cgrad.add_color_stop(0.6, "rgba(56, 140, 210, 0.016)");
             let _ = cgrad.add_color_stop(1.0, "rgba(0, 0, 0, 0.0)");
             ctx.set_fill_style_canvas_gradient(&cgrad);
@@ -111,32 +204,31 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
         }
     }
 
-    // 2. Render depth-parallax stars + subtle constellation links near mouse
-    let max_shift = 28.0;
-    let link_radius = 120.0;
+    // 2. Render continuously drifting stars with dual-sine twinkle + random soft blinks + mouse parallax
+    let max_shift = 32.0;
+    let link_radius = 128.0;
     let mut near_cursor: Vec<(f64, f64, f64)> = Vec::new();
 
     for star in &st.stars {
         let drift_x = st.smooth_x * -max_shift * star.depth;
         let drift_y = st.smooth_y * -max_shift * star.depth;
-        let mut sx = star.x * w + drift_x;
-        let mut sy = star.y * h + drift_y;
+        let sx = (star.x * w + drift_x).rem_euclid(w);
+        let sy = (star.y * h + drift_y).rem_euclid(h);
 
-        // Wrap smoothly around viewport edges
-        if sx < -2.0 {
-            sx += w + 4.0;
-        } else if sx > w + 2.0 {
-            sx -= w + 4.0;
-        }
-        if sy < -2.0 {
-            sy += h + 4.0;
-        } else if sy > h + 2.0 {
-            sy -= h + 4.0;
-        }
+        // Dual-harmonic twinkle keeps stars feeling organic rather than robotic
+        let wave1 = (st.time * star.twinkle_speed + star.twinkle_phase).sin();
+        let wave2 = (st.time * star.twinkle_speed_2 + star.twinkle_phase_2).sin();
+        let twinkle = (0.72 + 0.22 * wave1 + 0.14 * wave2).clamp(0.22, 1.08);
 
-        let twinkle = 0.8 + 0.2 * (st.time * star.twinkle_speed + star.twinkle_phase).sin();
-        let mut alpha = star.base_alpha * twinkle;
-        let mut radius = star.radius;
+        // Smooth bell-shaped random blink pulse (brief brighten + subtle flare)
+        let blink_boost = if star.blink_progress > 0.0 {
+            (star.blink_progress * std::f64::consts::PI).sin()
+        } else {
+            0.0
+        };
+
+        let mut alpha = (star.base_alpha * twinkle + blink_boost * 0.42).clamp(0.06, 0.96);
+        let mut radius = star.radius + blink_boost * 0.85;
 
         if st.cursor_active {
             let dx = sx - st.cursor_px_x;
@@ -144,10 +236,24 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
             let dist = (dx * dx + dy * dy).sqrt();
             if dist < link_radius {
                 let proximity = 1.0 - dist / link_radius;
-                alpha = (alpha + proximity * 0.45).min(0.92);
+                alpha = (alpha + proximity * 0.42).min(0.95);
                 radius += proximity * 0.55;
                 near_cursor.push((sx, sy, proximity));
             }
+        }
+
+        // Soft sparkle cross-glow on peaking random blinks (only brightest moment)
+        if blink_boost > 0.55 && star.depth > 0.45 {
+            let flare = (blink_boost - 0.55) * 0.9;
+            ctx.set_line_width(0.6);
+            ctx.set_stroke_style_str(&format!("rgba({}, {:.3})", star.tint, flare * 0.55));
+            let arm = 4.2 + blink_boost * 2.5;
+            ctx.begin_path();
+            ctx.move_to(sx - arm, sy);
+            ctx.line_to(sx + arm, sy);
+            ctx.move_to(sx, sy - arm);
+            ctx.line_to(sx, sy + arm);
+            ctx.stroke();
         }
 
         ctx.begin_path();
@@ -167,8 +273,8 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
                 let dx = ax - bx;
                 let dy = ay - by;
                 let dist = (dx * dx + dy * dy).sqrt();
-                if dist < 96.0 {
-                    let line_alpha = (1.0 - dist / 96.0) * ap.min(bp) * 0.22;
+                if dist < 100.0 {
+                    let line_alpha = (1.0 - dist / 100.0) * ap.min(bp) * 0.24;
                     if line_alpha > 0.01 {
                         ctx.begin_path();
                         ctx.move_to(ax, ay);
@@ -179,6 +285,31 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
                 }
             }
         }
+    }
+
+    // 4. Occasional subtle shooting star gliding diagonally across the deep sky
+    if let Some(m) = st.meteor {
+        let t = m.life / m.max_life;
+        let fade = if t < 0.2 {
+            t / 0.2
+        } else {
+            (1.0 - t) / 0.8
+        }
+        .clamp(0.0, 1.0);
+        let speed = (m.vx * m.vx + m.vy * m.vy).sqrt().max(1.0);
+        let tail_x = m.x - (m.vx / speed) * m.length;
+        let tail_y = m.y - (m.vy / speed) * m.length;
+
+        let grad = ctx.create_linear_gradient(tail_x, tail_y, m.x, m.y);
+        let _ = grad.add_color_stop(0.0, "rgba(186, 216, 252, 0.0)");
+        let _ = grad.add_color_stop(0.75, &format!("rgba(186, 216, 252, {:.3})", 0.28 * fade));
+        let _ = grad.add_color_stop(1.0, &format!("rgba(240, 248, 255, {:.3})", 0.72 * fade));
+        ctx.set_line_width(1.1);
+        ctx.set_stroke_style_canvas_gradient(&grad);
+        ctx.begin_path();
+        ctx.move_to(tail_x, tail_y);
+        ctx.line_to(m.x, m.y);
+        ctx.stroke();
     }
 }
 
@@ -211,7 +342,7 @@ pub fn GalaxyBackground() -> impl IntoView {
             .and_then(|v| v.as_f64())
             .unwrap_or(900.0);
         let init_dpr = window.device_pixel_ratio().clamp(1.0, 2.0);
-        let star_count = if init_w < 640.0 { 72 } else { 132 };
+        let star_count = if init_w < 640.0 { 84 } else { 156 };
 
         canvas.set_width((init_w * init_dpr) as u32);
         canvas.set_height((init_h * init_dpr) as u32);
@@ -223,8 +354,14 @@ pub fn GalaxyBackground() -> impl IntoView {
             .map(|m| m.matches())
             .unwrap_or(false);
 
+        let mut seed: u64 = 0xA17A_1800_2026_1219;
+        let stars = generate_stars(star_count, &mut seed);
+
         let state = Rc::new(RefCell::new(GalaxyState {
-            stars: generate_stars(star_count),
+            stars,
+            seed,
+            meteor: None,
+            next_meteor_in: 4.5,
             mouse_x: 0.0,
             mouse_y: 0.0,
             smooth_x: 0.0,
@@ -236,6 +373,7 @@ pub fn GalaxyBackground() -> impl IntoView {
             height: init_h,
             dpr: init_dpr,
             time: 0.0,
+            last_ts: 0.0,
         }));
 
         draw_frame(&ctx, &state.borrow());
@@ -294,7 +432,7 @@ pub fn GalaxyBackground() -> impl IntoView {
             window.add_event_listener_with_callback("mousemove", on_move.as_ref().unchecked_ref());
         on_move.forget();
 
-        // Mouseleave listener (fade halo out gently when leaving viewport)
+        // Mouseleave listener (fade halo out gently when cursor exits viewport)
         if let Some(doc) = window.document() {
             let st_leave = state.clone();
             let on_leave = Closure::<dyn Fn()>::new(move || {
@@ -307,18 +445,22 @@ pub fn GalaxyBackground() -> impl IntoView {
             on_leave.forget();
         }
 
-        // Animation loop (pure canvas, zero Leptos signal churn)
-        let f: Rc<RefCell<Option<Closure<dyn FnMut()>>>> = Rc::new(RefCell::new(None));
+        // Continuous timestamp-driven animation loop (auto-drift + twinkle + random blinks + meteors)
+        let f: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Rc::new(RefCell::new(None));
         let g = f.clone();
         let st_anim = state.clone();
         let win_anim = window.clone();
 
-        *g.borrow_mut() = Some(Closure::new(move || {
+        *g.borrow_mut() = Some(Closure::new(move |ts: f64| {
             {
                 let mut s = st_anim.borrow_mut();
-                s.time += 0.016;
-                s.smooth_x += (s.mouse_x - s.smooth_x) * 0.055;
-                s.smooth_y += (s.mouse_y - s.smooth_y) * 0.055;
+                let dt = if s.last_ts <= 0.0 {
+                    0.016
+                } else {
+                    (ts - s.last_ts) / 1000.0
+                };
+                s.last_ts = ts;
+                step_state(&mut s, dt);
                 draw_frame(&ctx, &s);
             }
             if let Some(cb) = f.borrow().as_ref() {
@@ -329,7 +471,6 @@ pub fn GalaxyBackground() -> impl IntoView {
         if let Some(cb) = g.borrow().as_ref() {
             let _ = window.request_animation_frame(cb.as_ref().unchecked_ref());
         }
-        let _ = JsValue::NULL;
     });
 
     view! {

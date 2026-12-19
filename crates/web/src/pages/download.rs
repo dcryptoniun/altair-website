@@ -106,11 +106,31 @@ pub fn DownloadPage() -> impl IntoView {
                                             </h2>
                                             <p class="mt-1.5 max-w-2xl text-xs leading-relaxed text-ink-secondary sm:text-sm">
                                                 "We tried launching "
-                                                <span class="font-medium text-ink">{app_name}</span>
+                                                <span class="font-medium text-ink">{app_name.clone()}</span>
                                                 " via "
                                                 <code class="rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-ink">"altair://"</code>
-                                                ", but Windows didn't hand off to Altair App Store. Browsers can't pre-detect desktop apps before launching the protocol link — download Altair below, then retry (or run the CLI command after installing)."
+                                                ", but Windows didn't hand off to Altair App Store."
                                             </p>
+                                            <ol class="mt-3 space-y-1 text-xs leading-relaxed text-ink-secondary">
+                                                <li>
+                                                    <span class="font-mono text-ink-tertiary">"1. "</span>
+                                                    "Download and install "
+                                                    <strong class="font-medium text-ink">"Altair App Store"</strong>
+                                                    " using the installer below."
+                                                </li>
+                                                <li>
+                                                    <span class="font-mono text-ink-tertiary">"2. "</span>
+                                                    "Open Altair and search for "
+                                                    <strong class="font-medium text-ink">{app_name}</strong>
+                                                    " — or click "
+                                                    <strong class="font-medium text-ink">"Retry Install with Altair"</strong>
+                                                    " here after installing."
+                                                </li>
+                                                <li>
+                                                    <span class="font-mono text-ink-tertiary">"3. "</span>
+                                                    "Or run the CLI command below in PowerShell once Altair is installed."
+                                                </li>
+                                            </ol>
                                         </div>
                                         <button
                                             type="button"
@@ -140,7 +160,7 @@ pub fn DownloadPage() -> impl IntoView {
                                                 on:click=move |_| state.trigger_install(app.clone())
                                                 class="btn-secondary inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-xs font-medium"
                                             >
-                                                "Retry altair:// link"
+                                                "Retry Install with Altair"
                                             </button>
                                         })}
                                         {if !app_slug.is_empty() {
