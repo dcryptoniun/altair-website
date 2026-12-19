@@ -1,5 +1,5 @@
 use crate::components::app_card::AppCard;
-use crate::components::showcase::{HeroShowcase, VisualTour};
+use crate::components::showcase::HeroShowcase;
 use crate::components::spec_strip::SpecStrip;
 use crate::deeplink::copy_to_clipboard;
 use crate::models::{format_bytes, format_count};
@@ -89,7 +89,19 @@ pub fn HomePage() -> impl IntoView {
                                     on:click=move |_| menu_open.update(|v| *v = !*v)
                                     class="btn-primary inline-flex h-11 w-9 cursor-pointer items-center justify-center rounded-r-xl border-l border-black/15"
                                 >
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <svg
+                                        class=move || {
+                                            if menu_open.get() {
+                                                "h-4 w-4 transition-transform duration-200 ease-out rotate-180"
+                                            } else {
+                                                "h-4 w-4 transition-transform duration-200 ease-out rotate-0"
+                                            }
+                                        }
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
                                     </svg>
                                 </button>
@@ -104,6 +116,12 @@ pub fn HomePage() -> impl IntoView {
                                     let setup_vt = setup.as_ref().and_then(|a| a.virustotal_url.clone());
 
                                     view! {
+                                        // Invisible viewport backdrop to auto-close on any outside click
+                                        <div
+                                            class="fixed inset-0 z-20"
+                                            aria-hidden="true"
+                                            on:click=move |_| menu_open.set(false)
+                                        />
                                         <div
                                             class="animate-panel-in surface-elevated absolute left-0 top-12 z-30 w-72 overflow-hidden rounded-xl border border-white/[0.14] p-1.5 shadow-2xl"
                                         >
@@ -246,9 +264,6 @@ pub fn HomePage() -> impl IntoView {
 
         // Monochrome Hardware-Datasheet Strip
         <SpecStrip />
-
-        // Keyboard-navigable 7-screen Visual Tour
-        <VisualTour />
 
         // Live Catalog Preview (from real public/data/catalog.json)
         <section class="border-t border-white/[0.07] bg-surface-1/35">

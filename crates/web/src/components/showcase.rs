@@ -1,4 +1,6 @@
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 #[derive(Clone, Copy)]
 pub struct ScreenDef {
@@ -61,13 +63,64 @@ pub const SCREENS: &[ScreenDef] = &[
     },
 ];
 
-/// Compact hero preview frame displaying live selectable tabs.
+const AUTO_CYCLE_MS: i32 = 5000;
+
+/// Single authoritative, auto-cycling hardware-framed showcase in the hero section.
+/// Cycles smoothly through all 7 live GPUI views every 5 seconds and pauses on hover.
 #[component]
 pub fn HeroShowcase() -> impl IntoView {
     let active = RwSignal::new(0usize);
+    let paused = RwSignal::new(false);
+    let cycle_gen = RwSignal::new(0u64);
+
+    let step = move |delta: isize| {
+        let len = SCREENS.len() as isize;
+        let next = ((active.get() as isize) + delta + len) % len;
+        active.set(next as usize);
+        cycle_gen.update(|g| *g = g.wrapping_add(1));
+    };
+
+    // Auto-advance every 5s when not hovered and reduced motion is off
+    Effect::new(move |_| {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let reduced_motion = window
+            .match_media("(prefers-reduced-motion: reduce)")
+            .ok()
+            .flatten()
+            .map(|m| m.matches())
+            .unwrap_or(false);
+        if reduced_motion {
+            return;
+        }
+        let cb = Closure::<dyn Fn()>::new(move || {
+            if !paused.get_untracked() {
+                let next = (active.get_untracked() + 1) % SCREENS.len();
+                active.set(next);
+                cycle_gen.update(|g| *g = g.wrapping_add(1));
+            }
+        });
+        let interval_id = window.set_interval_with_callback_and_timeout_and_arguments_0(
+            cb.as_ref().unchecked_ref(),
+            AUTO_CYCLE_MS,
+        );
+        cb.forget();
+        if let Ok(id) = interval_id {
+            on_cleanup(move || {
+                if let Some(w) = web_sys::window() {
+                    w.clear_interval_with_handle(id);
+                }
+            });
+        }
+    });
 
     view! {
-        <div class="hardware-frame overflow-hidden rounded-2xl">
+        <div
+            class="hardware-frame overflow-hidden rounded-2xl"
+            on:mouseenter=move |_| paused.set(true)
+            on:mouseleave=move |_| paused.set(false)
+        >
             // Minimal Windows 11-inspired chrome strip
             <div class="flex items-center justify-between border-b border-white/[0.08] bg-surface-2 px-3.5 py-2">
                 <div class="flex items-center gap-2">
@@ -84,18 +137,34 @@ pub fn HeroShowcase() -> impl IntoView {
                 </div>
             </div>
 
-            // Active tab rail
-            <div class="flex overflow-x-auto border-b border-white/[0.06] bg-surface-1 px-2 py-1.5 gap-1">
-                {SCREENS.iter().enumerate().take(5).map(|(idx, s)| {
+            // Interactive tab rail covering all 7 live views
+            <div
+                role="tablist"
+                aria-label="Altair App Store views"
+                class="flex overflow-x-auto border-b border-white/[0.06] bg-surface-1 px-2 py-1.5 gap-1"
+                on:keydown=move |ev| {
+                    if ev.key() == "ArrowRight" {
+                        step(1);
+                    } else if ev.key() == "ArrowLeft" {
+                        step(-1);
+                    }
+                }
+            >
+                {SCREENS.iter().enumerate().map(|(idx, s)| {
                     view! {
                         <button
                             type="button"
-                            on:click=move |_| active.set(idx)
+                            role="tab"
+                            aria-selected=move || if active.get() == idx { "true" } else { "false" }
+                            on:click=move |_| {
+                                active.set(idx);
+                                cycle_gen.update(|g| *g = g.wrapping_add(1));
+                            }
                             class=move || {
                                 if active.get() == idx {
-                                    "cursor-pointer whitespace-nowrap rounded-md bg-surface-3 px-2.5 py-1 text-[11px] font-medium text-ink border border-white/[0.1]"
+                                    "cursor-pointer whitespace-nowrap rounded-md bg-surface-3 px-2.5 py-1 text-[11px] font-medium text-ink border border-white/[0.12] transition-colors"
                                 } else {
-                                    "cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-normal text-ink-tertiary hover:text-ink-secondary border border-transparent"
+                                    "cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-normal text-ink-tertiary hover:text-ink-secondary border border-transparent transition-colors"
                                 }
                             }
                         >
@@ -105,7 +174,24 @@ pub fn HeroShowcase() -> impl IntoView {
                 }).collect_view()}
             </div>
 
-            // Live screenshot surface
+            // Subtle hairline auto-cycle progress indicator
+            <div class="h-[2px] w-full overflow-hidden bg-white/[0.04]">
+                {move || {
+                    let _gen = cycle_gen.get();
+                    let is_paused = paused.get();
+                    view! {
+                        <div
+                            class=if is_paused {
+                                "h-full bg-signal/45 showcase-progress showcase-progress-paused"
+                            } else {
+                                "h-full bg-signal/65 showcase-progress"
+                            }
+                        />
+                    }
+                }}
+            </div>
+
+            // Live screenshot surface with smooth cross-in animation
             <div class="bg-canvas p-1.5">
                 {move || {
                     let s = SCREENS[active.get()];
@@ -114,138 +200,44 @@ pub fn HeroShowcase() -> impl IntoView {
                             src=s.image
                             alt=s.title
                             loading="eager"
-                            class="block h-auto w-full rounded-lg border border-white/[0.05] object-contain"
+                            class="showcase-slide block h-auto w-full rounded-lg border border-white/[0.05] object-contain"
                         />
                     }
                 }}
             </div>
 
-            // Status strip
-            <div class="flex items-center justify-between gap-2 border-t border-white/[0.06] bg-surface-1 px-3.5 py-2 text-[11px]">
-                <span class="truncate text-ink-secondary">
-                    {move || SCREENS[active.get()].title}
-                </span>
-                <span class="kbd-key shrink-0">
-                    {move || SCREENS[active.get()].shortcut}
-                </span>
+            // Caption + prev/next controls + shortcut keycap
+            <div class="flex items-center justify-between gap-3 border-t border-white/[0.06] bg-surface-1 px-3.5 py-2.5">
+                <div class="min-w-0">
+                    <div class="truncate text-xs font-medium text-ink">
+                        {move || SCREENS[active.get()].title}
+                    </div>
+                    <div class="mt-0.5 truncate text-[11px] text-ink-tertiary">
+                        {move || SCREENS[active.get()].caption}
+                    </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-1.5">
+                    <button
+                        type="button"
+                        aria-label="Previous screenshot"
+                        on:click=move |_| step(-1)
+                        class="btn-secondary cursor-pointer rounded-md px-1.5 py-0.5 font-mono text-[11px]"
+                    >
+                        "←"
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Next screenshot"
+                        on:click=move |_| step(1)
+                        class="btn-secondary cursor-pointer rounded-md px-1.5 py-0.5 font-mono text-[11px]"
+                    >
+                        "→"
+                    </button>
+                    <span class="kbd-key hidden sm:inline-block">
+                        {move || SCREENS[active.get()].shortcut}
+                    </span>
+                </div>
             </div>
         </div>
-    }
-}
-
-/// Full keyboard-navigable 7-screen visual tour section.
-#[component]
-pub fn VisualTour() -> impl IntoView {
-    let active = RwSignal::new(0usize);
-
-    let step = move |delta: isize| {
-        let len = SCREENS.len() as isize;
-        let next = ((active.get() as isize) + delta + len) % len;
-        active.set(next as usize);
-    };
-
-    view! {
-        <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                <div>
-                    <div class="font-mono text-[11px] uppercase tracking-widest text-ink-tertiary">
-                        "Visual Tour"
-                    </div>
-                    <h2 class="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                        "Every surface rendered natively on your GPU."
-                    </h2>
-                </div>
-                <p class="max-w-sm text-sm text-ink-secondary">
-                    "No embedded Chromium runtime. Crisp text, instant scrolling, and native Windows 11 backdrops."
-                </p>
-            </div>
-
-            <div class="mt-8">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div
-                        role="tablist"
-                        aria-label="Altair App Store views"
-                        class="flex flex-wrap gap-1.5"
-                        on:keydown=move |ev| {
-                            if ev.key() == "ArrowRight" {
-                                step(1);
-                            } else if ev.key() == "ArrowLeft" {
-                                step(-1);
-                            }
-                        }
-                    >
-                        {SCREENS.iter().enumerate().map(|(idx, s)| {
-                            view! {
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    aria-selected=move || if active.get() == idx { "true" } else { "false" }
-                                    on:click=move |_| active.set(idx)
-                                    class=move || {
-                                        if active.get() == idx {
-                                            "cursor-pointer rounded-lg border border-white/[0.18] bg-surface-3 px-3 py-1.5 text-xs font-medium text-ink transition-colors"
-                                        } else {
-                                            "cursor-pointer rounded-lg border border-white/[0.06] bg-surface-1 px-3 py-1.5 text-xs font-normal text-ink-secondary hover:border-white/[0.14] hover:text-ink transition-colors"
-                                        }
-                                    }
-                                >
-                                    {s.label}
-                                </button>
-                            }
-                        }).collect_view()}
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            aria-label="Previous screenshot"
-                            on:click=move |_| step(-1)
-                            class="btn-secondary cursor-pointer rounded-lg px-2.5 py-1.5 font-mono text-xs"
-                        >
-                            "←"
-                        </button>
-                        <span class="min-w-[3.2rem] text-center font-mono text-[11px] text-ink-tertiary tabular-nums">
-                            {move || format!("{} / {}", active.get() + 1, SCREENS.len())}
-                        </span>
-                        <button
-                            type="button"
-                            aria-label="Next screenshot"
-                            on:click=move |_| step(1)
-                            class="btn-secondary cursor-pointer rounded-lg px-2.5 py-1.5 font-mono text-xs"
-                        >
-                            "→"
-                        </button>
-                    </div>
-                </div>
-
-                <div class="hardware-frame mt-4 overflow-hidden rounded-2xl p-2 sm:p-3">
-                    <div class="overflow-hidden rounded-xl border border-white/[0.06] bg-canvas">
-                        {move || {
-                            let s = SCREENS[active.get()];
-                            view! {
-                                <img
-                                    src=s.image
-                                    alt=s.title
-                                    class="block h-auto w-full object-contain"
-                                />
-                            }
-                        }}
-                    </div>
-                    <div class="flex flex-col justify-between gap-2 px-2 pb-1 pt-3.5 sm:flex-row sm:items-center">
-                        <div>
-                            <h3 class="text-sm font-semibold text-ink">
-                                {move || SCREENS[active.get()].title}
-                            </h3>
-                            <p class="mt-0.5 text-xs text-ink-secondary">
-                                {move || SCREENS[active.get()].caption}
-                            </p>
-                        </div>
-                        <span class="kbd-key self-start sm:self-center">
-                            {move || SCREENS[active.get()].shortcut}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </section>
     }
 }

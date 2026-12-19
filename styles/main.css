@@ -288,6 +288,65 @@ pre {
   background: #303746;
 }
 
+/* Custom pixel cursors (32x32 PNG primary + .cur fallback) */
+html,
+body {
+  cursor: url('/cursors/default.png') 2 3, url('/cursors/default.cur'), auto;
+}
+
+a,
+button,
+[role='button'],
+[role='tab'],
+select,
+summary,
+label,
+input[type='checkbox'],
+input[type='radio'],
+.cursor-pointer {
+  cursor: url('/cursors/pointer.png') 8 1, url('/cursors/pointer.cur'), pointer;
+}
+
+input[type='text'],
+input[type='search'],
+input[type='url'],
+input[type='email'],
+textarea {
+  cursor: text;
+}
+
+/* HeroShowcase auto-cycle progress bar & cross-in */
+@keyframes showcaseProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes showcaseSlideIn {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.showcase-progress {
+  transform-origin: left center;
+  animation: showcaseProgress 5s linear forwards;
+}
+
+.showcase-progress-paused {
+  animation-play-state: paused;
+}
+
+.showcase-slide {
+  animation: showcaseSlideIn 260ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -298,7 +357,9 @@ pre {
   .btn-ghost {
     transition: none;
   }
-  .animate-panel-in {
+  .animate-panel-in,
+  .showcase-progress,
+  .showcase-slide {
     animation: none;
   }
 }
