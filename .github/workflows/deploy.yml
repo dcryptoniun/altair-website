@@ -1,0 +1,82 @@
+name: Deploy Altair Website
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [altair_release, catalog_updated]
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+      GH_SYNC_TOKEN: ${{ secrets.GH_SYNC_TOKEN || github.token }}
+
+    steps:
+      - name: Checkout altair-website
+        uses: actions/checkout@v4
+
+      - name: Checkout altair-catalog manifests
+        uses: actions/checkout@v4
+        with:
+          repository: dcryptoniun/altair-catalog
+          path: _catalog
+        continue-on-error: true
+
+      - name: Install Rust stable + wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Trunk, wasm-opt & Tailwind CSS v4 CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          # Trunk
+          curl -fsSL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C "$HOME/.local/bin"
+
+          # Binaryen (wasm-opt)
+          BIN_URL=$(curl -fsSL https://api.github.com/repos/WebAssembly/binaryen/releases/latest | jq -r '.assets[] | select(.name | endswith("x86_64-linux.tar.gz")) | .browser_download_url' | head -n1)
+          curl -fsSL "$BIN_URL" | tar -xz -C /tmp
+          cp "$(find /tmp -name wasm-opt -type f | head -n1)" "$HOME/.local/bin/wasm-opt"
+          chmod +x "$HOME/.local/bin/wasm-opt"
+
+          # Tailwind CSS v4 standalone CLI
+          TW_URL=$(curl -fsSL https://api.github.com/repos/tailwindlabs/tailwindcss/releases/latest | jq -r '.assets[] | select(.name == "tailwindcss-linux-x64") | .browser_download_url' | head -n1)
+          curl -fsSL -o "$HOME/.local/bin/tailwindcss" "$TW_URL"
+          chmod +x "$HOME/.local/bin/tailwindcss"
+
+          trunk --version
+          wasm-opt --version
+
+      - name: Sync live release metadata, screenshots & catalog
+        run: cargo run --package xtask -- sync
+
+      - name: Build optimized WASM storefront with Trunk
+        run: trunk build --release
+
+      - name: Prerender static SEO shells & sitemap.xml
+        run: cargo run --package xtask -- prerender
+
+      - name: Deploy prebuilt dist/ to Vercel
+        if: ${{ github.event_name != 'pull_request' && env.VERCEL_TOKEN != '' }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm install --global vercel@latest
+          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
