@@ -6,7 +6,7 @@ pub fn Footer() -> impl IntoView {
     let state = expect_context::<AppState>();
 
     view! {
-        <footer class="mt-24 border-t border-white/[0.07] bg-canvas">
+        <footer class="mt-24 border-t border-white/[0.07] bg-canvas/80 backdrop-blur-[2px]">
             <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
                 <div class="flex flex-col justify-between gap-8 md:flex-row md:items-start">
                     <div class="max-w-sm">

@@ -141,9 +141,9 @@ pub fn CommandPalette() -> impl IntoView {
                                                                     close();
                                                                     state.trigger_install(app_install.clone());
                                                                 }
-                                                                class="btn-secondary shrink-0 cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium"
+                                                                class="btn-secondary shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap"
                                                             >
-                                                                "Install"
+                                                                "Install with Altair"
                                                             </button>
                                                         </div>
                                                     }

@@ -1,4 +1,4 @@
-use crate::deeplink::launch_altair_deeplink;
+use crate::deeplink::{launch_altair_deeplink, spa_navigate};
 use crate::models::{AppEntry, CatalogBundle, ChangelogData, LiveStatsResponse, ReleaseInfo};
 use gloo_net::http::Request;
 use leptos::prelude::*;
@@ -13,7 +13,6 @@ pub struct AppState {
     pub live_stars: RwSignal<Option<String>>,
     pub live_downloads: RwSignal<Option<String>>,
     pub palette_open: RwSignal<bool>,
-    pub install_modal_app: RwSignal<Option<AppEntry>>,
     pub toast: RwSignal<Option<String>>,
 }
 
@@ -27,7 +26,6 @@ impl AppState {
             live_stars: RwSignal::new(None),
             live_downloads: RwSignal::new(None),
             palette_open: RwSignal::new(false),
-            install_modal_app: RwSignal::new(None),
             toast: RwSignal::new(None),
         };
 
@@ -103,15 +101,15 @@ impl AppState {
 
     pub fn trigger_install(self, app: AppEntry) {
         let url = app.deeplink_url();
-        let modal_sig = self.install_modal_app;
-        let app_clone = app.clone();
+        let slug = app.slug.clone();
+        self.show_toast(format!("Launching {} in Altair…", app.name));
         launch_altair_deeplink(
             &url,
             move || {
                 self.show_toast("Opened in Altair App Store.");
             },
             move || {
-                modal_sig.set(Some(app_clone.clone()));
+                spa_navigate(&format!("/download?missing=1&app={slug}"));
             },
         );
     }

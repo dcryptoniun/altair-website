@@ -14,7 +14,7 @@ Built in **Pure Rust** (**Leptos 0.8 + WebAssembly + Trunk + Cargo `xtask` + Tai
   - Native `altair://install?id=<id>&source=<provider>` deeplink launcher with a 1500ms visibility/blur fallback helper sheet.
   - `Ctrl+K` / `/` command palette for instant jump to any app.
   - Live release split download CTA, dynamic SHA-256 / VirusTotal verification cards, and keyboard-navigable 7-screen visual tour.
-  - Developer README badge served at `/badge.svg` (`[![Listed on Altair](https://altair.gerstudio.com/badge.svg)](https://altair.gerstudio.com/apps/<slug>)`) with a copyable snippet on every app detail page.
+  - Developer README badge served at `/badge.svg` (`[![Listed on Altair](https://altair.gerstudio.com/badge.svg)](https://altair.gerstudio.com/apps/<slug>?launch=1)`) with a deeplink-aware auto-open toggle on every app detail page.
 - **`api/github-stats.js`** — Edge-cached Vercel serverless endpoint for live GitHub stars & total release downloads.
 
 ## Prerequisites

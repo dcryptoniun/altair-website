@@ -1,6 +1,6 @@
 use crate::components::command_palette::CommandPalette;
 use crate::components::footer::Footer;
-use crate::components::install_modal::InstallModal;
+use crate::components::galaxy_bg::GalaxyBackground;
 use crate::components::navbar::Navbar;
 use crate::pages::app_detail::AppDetailPage;
 use crate::pages::catalog::CatalogPage;
@@ -35,7 +35,6 @@ pub fn App() -> impl IntoView {
             }
             if key == "Escape" {
                 state.palette_open.set(false);
-                state.install_modal_app.set(None);
                 return;
             }
             if key == "/" && !ev.ctrl_key() && !ev.meta_key() && !ev.alt_key() {
@@ -65,23 +64,27 @@ pub fn App() -> impl IntoView {
 
     view! {
         <Router>
-            <div class="flex min-h-screen flex-col bg-canvas text-ink">
-                <Navbar />
+            <div class="relative min-h-screen text-ink">
+                <GalaxyBackground />
 
-                <main class="flex-1">
-                    <Routes fallback=NotFoundPage>
-                        <Route path=path!("/") view=HomePage />
-                        <Route path=path!("/catalog") view=CatalogPage />
-                        <Route path=path!("/apps/:id") view=AppDetailPage />
-                        <Route path=path!("/download") view=DownloadPage />
-                        <Route path=path!("/docs") view=DocsPage />
-                        <Route path=path!("/changelog") view=ChangelogPage />
-                    </Routes>
-                </main>
+                <div class="relative z-10 flex min-h-screen flex-col">
+                    <Navbar />
 
-                <Footer />
+                    <main class="flex-1">
+                        <Routes fallback=NotFoundPage>
+                            <Route path=path!("/") view=HomePage />
+                            <Route path=path!("/catalog") view=CatalogPage />
+                            <Route path=path!("/apps/:id") view=AppDetailPage />
+                            <Route path=path!("/download") view=DownloadPage />
+                            <Route path=path!("/docs") view=DocsPage />
+                            <Route path=path!("/changelog") view=ChangelogPage />
+                        </Routes>
+                    </main>
+
+                    <Footer />
+                </div>
+
                 <CommandPalette />
-                <InstallModal />
 
                 // Subtle toast notification
                 {move || {

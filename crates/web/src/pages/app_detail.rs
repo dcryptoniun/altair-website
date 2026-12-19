@@ -1,13 +1,52 @@
 use crate::components::app_icon::AppIcon;
-use crate::deeplink::copy_to_clipboard;
+use crate::deeplink::{copy_to_clipboard, launch_altair_deeplink};
 use crate::state::AppState;
 use leptos::prelude::*;
-use leptos_router::hooks::use_params_map;
+use leptos_router::hooks::{use_params_map, use_query_map};
 
 #[component]
 pub fn AppDetailPage() -> impl IntoView {
     let state = expect_context::<AppState>();
     let params = use_params_map();
+    let query_map = use_query_map();
+    let launched_slug = RwSignal::new(String::new());
+    let launch_state = RwSignal::new(Option::<&'static str>::None); // Some("trying" | "opened" | "fallback")
+    let auto_open_badge = RwSignal::new(true);
+
+    // Smart README badge landing: /apps/:id?launch=1 attempts altair:// once without bouncing away on failure.
+    Effect::new(move |_| {
+        let should_launch = query_map.get().get("launch").as_deref() == Some("1");
+        if !should_launch || !state.catalog_loaded.get() {
+            return;
+        }
+        let slug = params.get().get("id").unwrap_or_default();
+        if slug.is_empty() || launched_slug.get_untracked().eq_ignore_ascii_case(&slug) {
+            return;
+        }
+        let Some(app) = state
+            .catalog
+            .get_untracked()
+            .apps
+            .into_iter()
+            .find(|a| a.slug.eq_ignore_ascii_case(&slug))
+        else {
+            return;
+        };
+
+        launched_slug.set(app.slug.clone());
+        launch_state.set(Some("trying"));
+        let url = app.deeplink_url();
+        launch_altair_deeplink(
+            &url,
+            move || {
+                launch_state.set(Some("opened"));
+                state.show_toast("Opened in Altair App Store.");
+            },
+            move || {
+                launch_state.set(Some("fallback"));
+            },
+        );
+    });
 
     view! {
         <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
@@ -44,12 +83,11 @@ pub fn AppDetailPage() -> impl IntoView {
 
                 let cli_cmd = app.cli_command();
                 let cli_copy = cli_cmd.clone();
-                let badge_md = format!(
-                    "[![Listed on Altair](https://altair.gerstudio.com/badge.svg)](https://altair.gerstudio.com/apps/{})",
-                    app.slug
-                );
-                let badge_md_copy = badge_md.clone();
+                let app_slug_for_badge = app.slug.clone();
+                let banner_name = app.name.clone();
+                let banner_slug = app.slug.clone();
                 let app_install = app.clone();
+                let app_retry_banner = app.clone();
                 let providers = app.provider_labels();
                 let size_str = if app.size_mb > 0.0 {
                     format!("{:.1} MB", app.size_mb)
@@ -81,6 +119,63 @@ pub fn AppDetailPage() -> impl IntoView {
                             <span>"/"</span>
                             <span class="text-ink-secondary">{app.name.clone()}</span>
                         </nav>
+
+                        // Smart badge landing banner (shown only for ?launch=1)
+                        {move || match launch_state.get() {
+                            Some("trying") => view! {
+                                <div class="animate-panel-in mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-signal/30 bg-signal/[0.07] px-4 py-3 text-xs text-ink-secondary">
+                                    <span>"Opening " <strong class="text-ink">{banner_name.clone()}</strong> " in Altair App Store…"</span>
+                                    <a href="/download" class="font-mono text-signal hover:underline">"Don't have Altair? Download →"</a>
+                                </div>
+                            }.into_any(),
+                            Some("opened") => {
+                                let retry_app = app_retry_banner.clone();
+                                view! {
+                                    <div class="animate-panel-in mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-verified/30 bg-verified/[0.06] px-4 py-3 text-xs">
+                                        <span class="text-ink-secondary">
+                                            "Launch request sent to "
+                                            <strong class="text-ink">"Altair App Store"</strong>
+                                            ". Didn't open?"
+                                        </span>
+                                        <div class="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| state.trigger_install(retry_app.clone())
+                                                class="btn-secondary cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium"
+                                            >
+                                                "Retry Open"
+                                            </button>
+                                            <a href=format!("/download?missing=1&app={banner_slug}") class="font-mono text-signal hover:underline">
+                                                "Download Altair →"
+                                            </a>
+                                        </div>
+                                    </div>
+                                }.into_any()
+                            }
+                            Some("fallback") => {
+                                let retry_app = app_retry_banner.clone();
+                                view! {
+                                    <div class="animate-panel-in mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-caution/30 bg-caution/[0.06] px-4 py-3 text-xs">
+                                        <span class="text-ink-secondary">
+                                            "Altair didn't open automatically (not installed or blocked by browser). You can still view details here, retry, or download Altair."
+                                        </span>
+                                        <div class="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                on:click=move |_| state.trigger_install(retry_app.clone())
+                                                class="btn-secondary cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium"
+                                            >
+                                                "Retry Open"
+                                            </button>
+                                            <a href=format!("/download?missing=1&app={banner_slug}") class="btn-primary rounded-lg px-2.5 py-1 text-[11px] font-semibold">
+                                                "Download Altair"
+                                            </a>
+                                        </div>
+                                    </div>
+                                }.into_any()
+                            }
+                            _ => ().into_any(),
+                        }}
 
                         // Header card
                         <div class="surface-panel rounded-2xl p-6 sm:p-8">
@@ -241,36 +336,68 @@ pub fn AppDetailPage() -> impl IntoView {
                             </div>
                         </div>
 
-                        // Developer Embed Badge
-                        <div class="surface-panel mt-5 rounded-2xl p-6">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex items-center gap-3">
-                                    <h2 class="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                                        "README Badge"
-                                    </h2>
-                                    <img
-                                        src="/badge.svg"
-                                        alt="Listed on Altair"
-                                        width="102"
-                                        height="20"
-                                        class="h-5 w-auto rounded-[3px]"
-                                    />
+                        // Developer Embed Badge (with deeplink-aware ?launch=1 toggle)
+                        {
+                            let slug_md = app_slug_for_badge.clone();
+                            let slug_copy = app_slug_for_badge.clone();
+                            view! {
+                                <div class="surface-panel mt-5 rounded-2xl p-6">
+                                    <div class="flex flex-wrap items-center justify-between gap-3">
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            <h2 class="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                                                "README Badge"
+                                            </h2>
+                                            <img
+                                                src="/badge.svg"
+                                                alt="Listed on Altair"
+                                                width="102"
+                                                height="20"
+                                                class="h-5 w-auto rounded-[3px]"
+                                            />
+                                        </div>
+
+                                        <div class="flex items-center gap-3">
+                                            <label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-ink-secondary select-none">
+                                                <input
+                                                    type="checkbox"
+                                                    prop:checked=move || auto_open_badge.get()
+                                                    on:change=move |ev| auto_open_badge.set(event_target_checked(&ev))
+                                                    class="accent-[#38bdf8]"
+                                                />
+                                                <span>"Auto-open in Altair"</span>
+                                            </label>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| {
+                                                    let suffix = if auto_open_badge.get() { "?launch=1" } else { "" };
+                                                    let md = format!(
+                                                        "[![Listed on Altair](https://altair.gerstudio.com/badge.svg)](https://altair.gerstudio.com/apps/{slug_copy}{suffix})"
+                                                    );
+                                                    copy_to_clipboard(&md);
+                                                    state.show_toast("Copied Markdown badge snippet.");
+                                                }
+                                                class="cursor-pointer font-mono text-[11px] text-signal hover:underline"
+                                            >
+                                                "Copy Markdown"
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <pre class="mt-3 overflow-x-auto rounded-xl border border-white/[0.07] bg-canvas p-3.5 font-mono text-xs text-ink-secondary">
+                                        <code>{move || {
+                                            let suffix = if auto_open_badge.get() { "?launch=1" } else { "" };
+                                            format!(
+                                                "[![Listed on Altair](https://altair.gerstudio.com/badge.svg)](https://altair.gerstudio.com/apps/{slug_md}{suffix})"
+                                            )
+                                        }}</code>
+                                    </pre>
+                                    <p class="mt-2 text-[11px] text-ink-tertiary">
+                                        "GitHub strips JavaScript from READMEs, so "
+                                        <code class="font-mono text-ink-secondary">"?launch=1"</code>
+                                        " tries opening Altair directly on arrival and stays cleanly on this page if Altair isn't installed."
+                                    </p>
                                 </div>
-                                <button
-                                    type="button"
-                                    on:click=move |_| {
-                                        copy_to_clipboard(&badge_md_copy);
-                                        state.show_toast("Copied Markdown badge snippet.");
-                                    }
-                                    class="cursor-pointer font-mono text-[11px] text-signal hover:underline"
-                                >
-                                    "Copy Markdown"
-                                </button>
-                            </div>
-                            <pre class="mt-3 overflow-x-auto rounded-xl border border-white/[0.07] bg-canvas p-3.5 font-mono text-xs text-ink-secondary">
-                                <code>{badge_md}</code>
-                            </pre>
-                        </div>
+                            }
+                        }
 
                         // Screenshots (if available)
                         {if !app.screenshots.is_empty() {

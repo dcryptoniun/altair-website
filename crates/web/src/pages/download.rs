@@ -1,17 +1,34 @@
-use crate::deeplink::copy_to_clipboard;
+use crate::deeplink::{copy_to_clipboard, spa_navigate};
 use crate::models::{format_bytes, format_count, format_date};
 use crate::state::AppState;
 use leptos::prelude::*;
+use leptos_router::hooks::use_query_map;
 
 #[component]
 pub fn DownloadPage() -> impl IntoView {
     let state = expect_context::<AppState>();
+    let query_map = use_query_map();
 
     view! {
         <section class="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
             {move || {
+                let qm = query_map.get();
+                let is_missing = qm.get("missing").as_deref() == Some("1");
+                let app_slug = qm.get("app").unwrap_or_default();
+                let requested_app = if !app_slug.is_empty() {
+                    state
+                        .catalog
+                        .get()
+                        .apps
+                        .into_iter()
+                        .find(|a| a.slug.eq_ignore_ascii_case(&app_slug))
+                } else {
+                    None
+                };
+
                 let rel = state.release.get();
                 let tag = if rel.tag_name.is_empty() { "v0.6.2".to_string() } else { rel.tag_name.clone() };
+                let setup_for_banner = rel.setup_asset().cloned();
                 let published = if rel.published_at.is_empty() {
                     "—".to_string()
                 } else {
@@ -55,6 +72,101 @@ pub fn DownloadPage() -> impl IntoView {
 
                 view! {
                     <div>
+                        // Contextual notice when redirected from "Install with Altair" because altair:// didn't open
+                        {if is_missing {
+                            let app_name = requested_app
+                                .as_ref()
+                                .map(|a| a.name.clone())
+                                .unwrap_or_else(|| {
+                                    if app_slug.is_empty() {
+                                        "your selected app".to_string()
+                                    } else {
+                                        app_slug.clone()
+                                    }
+                                });
+                            let cli_cmd = requested_app
+                                .as_ref()
+                                .map(|a| a.cli_command())
+                                .unwrap_or_else(|| format!("altair install {app_slug}"));
+                            let cli_copy = cli_cmd.clone();
+                            let retry_app = requested_app.clone();
+
+                            view! {
+                                <div
+                                    role="alert"
+                                    class="animate-panel-in mb-8 rounded-2xl border border-caution/35 bg-caution/[0.06] p-5 sm:p-6"
+                                >
+                                    <div class="flex items-start justify-between gap-4">
+                                        <div class="min-w-0">
+                                            <div class="font-mono text-[10px] uppercase tracking-wider text-caution">
+                                                "Altair App Store not detected"
+                                            </div>
+                                            <h2 class="mt-1 text-base font-semibold tracking-tight text-ink sm:text-lg">
+                                                "Install Altair first to open apps directly"
+                                            </h2>
+                                            <p class="mt-1.5 max-w-2xl text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                                                "We tried launching "
+                                                <span class="font-medium text-ink">{app_name}</span>
+                                                " via "
+                                                <code class="rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-ink">"altair://"</code>
+                                                ", but Windows didn't hand off to Altair App Store. Browsers can't pre-detect desktop apps before launching the protocol link — download Altair below, then retry (or run the CLI command after installing)."
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            aria-label="Dismiss notice"
+                                            on:click=move |_| spa_navigate("/download")
+                                            class="btn-ghost shrink-0 cursor-pointer rounded-md p-1 text-ink-tertiary hover:text-ink"
+                                        >
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                                        {setup_for_banner.map(|asset| view! {
+                                            <a
+                                                href=asset.browser_download_url
+                                                class="btn-primary inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold"
+                                            >
+                                                <span>{format!("Download Altair {tag} (.exe)")}</span>
+                                                <span class="font-mono text-[10.5px] opacity-65 tabular-nums">{format_bytes(asset.size)}</span>
+                                            </a>
+                                        })}
+                                        {retry_app.map(|app| view! {
+                                            <button
+                                                type="button"
+                                                on:click=move |_| state.trigger_install(app.clone())
+                                                class="btn-secondary inline-flex h-9 cursor-pointer items-center rounded-lg px-3 text-xs font-medium"
+                                            >
+                                                "Retry altair:// link"
+                                            </button>
+                                        })}
+                                        {if !app_slug.is_empty() {
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    on:click=move |_| {
+                                                        copy_to_clipboard(&cli_copy);
+                                                        state.show_toast("Copied CLI install command.");
+                                                    }
+                                                    class="btn-secondary inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 font-mono text-[11px] text-ink-secondary hover:text-ink"
+                                                >
+                                                    <span class="break-all text-left">{cli_cmd}</span>
+                                                    <span class="text-signal">"Copy"</span>
+                                                </button>
+                                            }.into_any()
+                                        } else {
+                                            ().into_any()
+                                        }}
+                                    </div>
+                                </div>
+                            }.into_any()
+                        } else {
+                            ().into_any()
+                        }}
+
                         <div class="flex flex-col justify-between gap-4 border-b border-white/[0.07] pb-8 sm:flex-row sm:items-end">
                             <div>
                                 <div class="font-mono text-[11px] uppercase tracking-widest text-ink-tertiary">

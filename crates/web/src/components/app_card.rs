@@ -67,7 +67,7 @@ pub fn AppCard(app: AppEntry) -> impl IntoView {
                 </a>
             </div>
 
-            <div class="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
                 <div class="flex min-w-0 flex-wrap items-center gap-1.5">
                     {providers
                         .into_iter()
@@ -96,7 +96,7 @@ pub fn AppCard(app: AppEntry) -> impl IntoView {
                     on:click=move |_| state.trigger_install(app_for_install.clone())
                     class="btn-secondary shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap"
                 >
-                    "Install"
+                    "Install with Altair"
                 </button>
             </div>
         </article>
