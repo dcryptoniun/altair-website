@@ -1,8 +1,10 @@
-node_modules/
+target/
 dist/
+node_modules/
 .astro/
 .vercel/
 .turbo/
+public/styles.css
 coverage/
 *.tsbuildinfo
 .env

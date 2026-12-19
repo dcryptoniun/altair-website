@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050608" />
+    <title>Altair App Store — Native Windows App Store in Pure Rust</title>
+    <meta name="description" content="Browse, install, batch-provision, and update Windows apps natively. Pure Rust + GPUI storefront uniting WinGet, Scoop, Chocolatey, and GitHub Releases." />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="canonical" href="https://altair.gerstudio.com/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Altair App Store" />
+    <meta property="og:title" content="Altair App Store — Native Windows App Store in Pure Rust" />
+    <meta property="og:description" content="Browse, install, batch-provision, and update Windows apps natively. Pure Rust + GPUI storefront uniting WinGet, Scoop, Chocolatey, and GitHub Releases." />
+    <meta property="og:url" content="https://altair.gerstudio.com/" />
+    <meta property="og:image" content="https://altair.gerstudio.com/screenshots/home.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Altair App Store — Native Windows App Store in Pure Rust" />
+    <meta name="twitter:description" content="Browse, install, batch-provision, and update Windows apps natively. Pure Rust + GPUI storefront uniting WinGet, Scoop, Chocolatey, and GitHub Releases." />
+    <meta name="twitter:image" content="https://altair.gerstudio.com/screenshots/home.png" />
+
+    <!-- Fonts: Geist & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Trunk pipelines -->
+    <link data-trunk rel="rust" href="crates/web/Cargo.toml" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types" data-bin="altair-web" />
+    <link data-trunk rel="copy-dir" href="public/data" data-target-path="data" />
+    <link data-trunk rel="copy-dir" href="public/screenshots" data-target-path="screenshots" />
+    <link data-trunk rel="copy-dir" href="public/media" data-target-path="media" />
+    <link data-trunk rel="copy-file" href="public/favicon.png" />
+    <link data-trunk rel="copy-file" href="public/robots.txt" />
+    <link data-trunk rel="copy-file" href="public/styles.css" />
+    <link rel="stylesheet" href="/styles.css" />
+
+    <!-- SEO_JSONLD_SLOT -->
+  </head>
+  <body class="bg-canvas text-ink antialiased">
+    <!-- SEO_NOSCRIPT_SLOT -->
+  </body>
+</html>

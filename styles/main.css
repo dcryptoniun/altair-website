@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@source "../crates/web/src";
+@source "../index.html";
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface-1: var(--bg-surface-1);
+  --color-surface-2: var(--bg-surface-2);
+  --color-surface-3: var(--bg-surface-3);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-tertiary: var(--ink-tertiary);
+  --color-signal: var(--signal);
+  --color-verified: var(--verified);
+  --color-caution: var(--caution);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.5;
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision hairline surfaces */
+.surface-panel {
+  background-color: var(--bg-surface-1);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--specular-top);
+}
+
+.surface-elevated {
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--specular-top);
+}
+
+.surface-interactive {
+  background-color: var(--bg-surface-1);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--specular-top);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.surface-interactive:hover {
+  background-color: var(--bg-surface-2);
+  border-color: var(--border-strong);
+}
+
+/* Subtle top navigation bar — restrained opacity, no heavy neon blur */
+.topbar-shell {
+  background-color: rgba(5, 6, 8, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+/* Subtle architectural grid hairline behind hero only (zero radial blobs) */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, transparent 92%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, transparent 92%);
+}
+
+/* Hardware window frame around live GPUI screenshots */
+.hardware-frame {
+  background-color: var(--bg-surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 32px 64px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* Primary high-contrast CTA */
+.btn-primary {
+  background-color: var(--ink-primary);
+  color: var(--ink-inverse);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.btn-primary:hover {
+  background-color: #ffffff;
+}
+
+.btn-primary:active {
+  transform: translateY(0.5px);
+}
+
+.btn-secondary {
+  background-color: var(--bg-surface-2);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--specular-top);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-surface-3);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.btn-ghost {
+  color: var(--ink-secondary);
+  border: 1px solid transparent;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn-ghost:hover {
+  color: var(--ink-primary);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Crisp keycap */
+.kbd-key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background-color: var(--bg-surface-3);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-secondary);
+}
+
+/* Visible accessible keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Subtle selection color */
+::selection {
+  background-color: rgba(56, 189, 248, 0.24);
+  color: #ffffff;
+}
+
+/* Changelog Markdown typography */
+.changelog-prose {
+  color: var(--ink-secondary);
+  font-size: 0.925rem;
+  line-height: 1.65;
+}
+
+.changelog-prose h1 {
+  display: none;
+}
+
+.changelog-prose h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+  margin-top: 2.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+}
+
+.changelog-prose h3 {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--signal);
+  margin-top: 1.35rem;
+  margin-bottom: 0.55rem;
+  font-family: var(--font-mono);
+}
+
+.changelog-prose ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.changelog-prose li {
+  color: #b7c0cf;
+}
+
+.changelog-prose li strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.changelog-prose code {
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-hairline);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.82em;
+  color: #dce4f0;
+  word-break: break-word;
+}
+
+.changelog-prose a {
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(56, 189, 248, 0.35);
+}
+
+.changelog-prose a:hover {
+  text-decoration-color: var(--signal);
+}
+
+.changelog-prose p {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Modal & toast transitions */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-panel-in {
+  animation: fadeSlideUp 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #232833;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #303746;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .surface-interactive,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost {
+    transition: none;
+  }
+  .animate-panel-in {
+    animation: none;
+  }
+}

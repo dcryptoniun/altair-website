@@ -1,0 +1,20 @@
+[build]
+target = "index.html"
+dist = "dist"
+release = false
+public_url = "/"
+
+[watch]
+watch = ["index.html", "styles", "crates/web/src", "public"]
+ignore = ["dist", "target"]
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8080
+open = false
+no_autoreload = false
+
+[[hooks]]
+stage = "pre_build"
+command = "tailwindcss"
+command_arguments = ["-i", "styles/main.css", "-o", "public/styles.css", "--minify"]
