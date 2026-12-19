@@ -44,6 +44,11 @@ pub fn AppDetailPage() -> impl IntoView {
 
                 let cli_cmd = app.cli_command();
                 let cli_copy = cli_cmd.clone();
+                let badge_md = format!(
+                    "[![Listed on Altair](https://altair.gerstudio.com/badge.svg)](https://altair.gerstudio.com/apps/{})",
+                    app.slug
+                );
+                let badge_md_copy = badge_md.clone();
                 let app_install = app.clone();
                 let providers = app.provider_labels();
                 let size_str = if app.size_mb > 0.0 {
@@ -234,6 +239,37 @@ pub fn AppDetailPage() -> impl IntoView {
                                     }).collect_view()}
                                 </div>
                             </div>
+                        </div>
+
+                        // Developer Embed Badge
+                        <div class="surface-panel mt-5 rounded-2xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <h2 class="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+                                        "README Badge"
+                                    </h2>
+                                    <img
+                                        src="/badge.svg"
+                                        alt="Listed on Altair"
+                                        width="102"
+                                        height="20"
+                                        class="h-5 w-auto rounded-[3px]"
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    on:click=move |_| {
+                                        copy_to_clipboard(&badge_md_copy);
+                                        state.show_toast("Copied Markdown badge snippet.");
+                                    }
+                                    class="cursor-pointer font-mono text-[11px] text-signal hover:underline"
+                                >
+                                    "Copy Markdown"
+                                </button>
+                            </div>
+                            <pre class="mt-3 overflow-x-auto rounded-xl border border-white/[0.07] bg-canvas p-3.5 font-mono text-xs text-ink-secondary">
+                                <code>{badge_md}</code>
+                            </pre>
                         </div>
 
                         // Screenshots (if available)
