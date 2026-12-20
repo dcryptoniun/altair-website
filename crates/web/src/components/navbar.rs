@@ -138,7 +138,10 @@ pub fn Navbar() -> impl IntoView {
                                 }
                                 class="mb-2 flex w-full cursor-pointer items-center justify-between rounded-lg border border-white/[0.08] bg-surface-2 px-3 py-2 text-xs text-ink-secondary"
                             >
-                                <span>"Search 500 apps..."</span>
+                                <span>{move || {
+                                    let c = state.catalog.get().app_count;
+                                    if c > 0 { format!("Search {c} apps...") } else { "Search apps...".to_string() }
+                                }}</span>
                                 <span class="kbd-key">"Ctrl K"</span>
                             </button>
                             <a href="/catalog" on:click=move |_| mobile_open.set(false) class="rounded-md px-2.5 py-2 text-sm text-ink-secondary hover:bg-white/[0.04] hover:text-ink">"Catalog"</a>

@@ -219,7 +219,7 @@ pub fn HomePage() -> impl IntoView {
                                 <span class="font-mono text-[11px] text-ink-tertiary tabular-nums">
                                     {move || {
                                         let c = state.catalog.get().app_count;
-                                        if c > 0 { c.to_string() } else { "500".to_string() }
+                                        if c > 0 { c.to_string() } else { "—".to_string() }
                                     }}
                                 </span>
                             </a>

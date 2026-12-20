@@ -66,7 +66,14 @@ pub fn CommandPalette() -> impl IntoView {
                             <input
                                 node_ref=input_ref
                                 type="text"
-                                placeholder="Search 500+ Windows apps, publishers, or WinGet IDs..."
+                                placeholder=move || {
+                                    let c = state.catalog.get().app_count;
+                                    if c > 0 {
+                                        format!("Search {c} Windows apps, publishers, or WinGet IDs...")
+                                    } else {
+                                        "Search Windows apps, publishers, or WinGet IDs...".to_string()
+                                    }
+                                }
                                 prop:value=move || query.get()
                                 on:input=move |ev| query.set(event_target_value(&ev))
                                 on:keydown=move |ev| {
