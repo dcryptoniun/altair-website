@@ -40,7 +40,19 @@ fn CopyCodeBlock(title: &'static str, code: String) -> impl IntoView {
 #[component]
 pub fn DocsPage() -> impl IntoView {
     let badge_slug = RwSignal::new("powertoys".to_string());
+    let badge_kind = RwSignal::new("listed");
+    let badge_color = RwSignal::new("sky");
     let badge_auto_open = RwSignal::new(true);
+
+    let badge_colors: [(&'static str, &'static str, &'static str); 7] = [
+        ("sky", "Sky", "#0284c7"),
+        ("indigo", "Indigo", "#4f46e5"),
+        ("emerald", "Emerald", "#059669"),
+        ("slate", "Slate", "#334155"),
+        ("violet", "Violet", "#7c3aed"),
+        ("amber", "Amber", "#b45309"),
+        ("rose", "Rose", "#e11d48"),
+    ];
 
     let toc = [
         ("#quickstart", "Quick Start"),
@@ -69,6 +81,23 @@ pub fn DocsPage() -> impl IntoView {
         };
         let suffix = if badge_auto_open.get() { "?launch=1" } else { "" };
         format!("https://altair.gerstudio.com/apps/{slug}{suffix}")
+    };
+
+    let badge_meta = move || {
+        let kind = badge_kind.get();
+        let color = badge_color.get();
+        let (alt_text, width) = if kind == "install" {
+            ("Install with Altair", 114u32)
+        } else {
+            ("Listed on Altair", 102u32)
+        };
+        let rel_path = if kind == "listed" && color == "sky" {
+            "/badge.svg".to_string()
+        } else {
+            format!("/badges/{kind}-{color}.svg")
+        };
+        let abs_url = format!("https://altair.gerstudio.com{rel_path}");
+        (alt_text, width, rel_path, abs_url)
     };
 
     view! {
@@ -182,13 +211,13 @@ pub fn DocsPage() -> impl IntoView {
                     </div>
                     <p class="mt-3 text-xs leading-relaxed text-ink-tertiary">
                         <strong class="text-ink-secondary">"Version note: "</strong>
-                        "Direct App Detail & auto-search deeplink routing was added on "
-                        <code class="font-mono text-ink-secondary">"main"</code>
-                        " after "
+                        "Direct App Detail & auto-search deeplink routing ships in "
+                        <code class="font-mono text-ink-secondary">"v0.6.3+"</code>
+                        " (added after "
                         <code class="font-mono text-ink-secondary">"v0.6.2"</code>
-                        " (PR #61). On "
+                        " in PR #61/#62). On "
                         <code class="font-mono text-ink-secondary">"v0.6.2"</code>
-                        ", app links launch Altair to the Home screen cleanly; the next desktop release unlocks direct App Detail opening and automatic Browse search."
+                        ", app links launch Altair to the Home screen cleanly."
                     </p>
                 </article>
 
@@ -197,66 +226,120 @@ pub fn DocsPage() -> impl IntoView {
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-3">
                             <h2 class="text-lg font-semibold text-ink">"4. Developer Badges & Embeds"</h2>
-                            <img
-                                src="/badge.svg"
-                                alt="Listed on Altair"
-                                width="102"
-                                height="20"
-                                class="h-5 w-auto rounded-[3px]"
-                            />
+                            {move || {
+                                let (alt_text, width, rel_path, _) = badge_meta();
+                                view! {
+                                    <img
+                                        src=rel_path
+                                        alt=alt_text
+                                        width=width
+                                        height="20"
+                                        class="h-5 w-auto rounded-[3px]"
+                                    />
+                                }
+                            }}
                         </div>
-                        <a href="/badge.svg" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-signal hover:underline">
-                            "Open badge.svg ↗"
-                        </a>
+                        {move || {
+                            let (_, _, rel_path, _) = badge_meta();
+                            view! {
+                                <a href=rel_path.clone() target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-signal hover:underline">
+                                    {format!("Open {rel_path} ↗")}
+                                </a>
+                            }
+                        }}
                     </div>
 
                     <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary">
                         "Is your app listed on Altair? Embed the official "
                         <code class="font-mono text-xs text-ink">"listed on | Altair"</code>
-                        " badge anywhere — GitHub/GitLab READMEs, documentation sites, landing pages, PyPI/crates.io descriptions, or forums. Use the interactive generator below to customize your exact catalog slug:"
+                        " or "
+                        <code class="font-mono text-xs text-ink">"install with | Altair"</code>
+                        " badge anywhere — GitHub/GitLab READMEs, documentation sites, landing pages, PyPI/crates.io descriptions, or forums. Pick your badge label, color theme, and catalog slug below:"
                     </p>
 
-                    // Interactive slug + auto-open configurator
-                    <div class="mt-4 flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-surface-2/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                            <label for="badge-slug-input" class="shrink-0 font-mono text-[11px] text-ink-tertiary">
-                                "App slug:"
+                    // Interactive label + color + slug + auto-open configurator
+                    <div class="mt-4 space-y-3 rounded-xl border border-white/[0.08] bg-surface-2/40 p-4">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                                <label for="badge-slug-input" class="shrink-0 font-mono text-[11px] text-ink-tertiary">
+                                    "App slug:"
+                                </label>
+                                <input
+                                    id="badge-slug-input"
+                                    type="text"
+                                    prop:value=move || badge_slug.get()
+                                    on:input=move |ev| badge_slug.set(event_target_value(&ev))
+                                    placeholder="e.g. powertoys"
+                                    class="h-8 w-full max-w-[220px] rounded-lg border border-white/[0.1] bg-canvas px-2.5 font-mono text-xs text-ink focus:border-signal/60 focus:outline-none"
+                                />
+                            </div>
+                            <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary select-none">
+                                <input
+                                    type="checkbox"
+                                    prop:checked=move || badge_auto_open.get()
+                                    on:change=move |ev| badge_auto_open.set(event_target_checked(&ev))
+                                    class="accent-[#38bdf8]"
+                                />
+                                <span>"Auto-open in Altair ("<code class="font-mono text-[11px] text-ink">"?launch=1"</code>")"</span>
                             </label>
-                            <input
-                                id="badge-slug-input"
-                                type="text"
-                                prop:value=move || badge_slug.get()
-                                on:input=move |ev| badge_slug.set(event_target_value(&ev))
-                                placeholder="e.g. powertoys"
-                                class="h-8 w-full max-w-[220px] rounded-lg border border-white/[0.1] bg-canvas px-2.5 font-mono text-xs text-ink focus:border-signal/60 focus:outline-none"
-                            />
                         </div>
-                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary select-none">
-                            <input
-                                type="checkbox"
-                                prop:checked=move || badge_auto_open.get()
-                                on:change=move |ev| badge_auto_open.set(event_target_checked(&ev))
-                                class="accent-[#38bdf8]"
-                            />
-                            <span>"Auto-open in Altair ("<code class="font-mono text-[11px] text-ink">"?launch=1"</code>")"</span>
-                        </label>
+
+                        <div class="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+                            <span class="font-mono text-[11px] text-ink-tertiary">"Label:"</span>
+                            {[("listed", "Listed on Altair"), ("install", "Install with Altair")].into_iter().map(|(val, lbl)| {
+                                view! {
+                                    <button
+                                        type="button"
+                                        on:click=move |_| badge_kind.set(val)
+                                        class=move || if badge_kind.get() == val {
+                                            "cursor-pointer rounded-lg border border-signal/60 bg-signal/15 px-2.5 py-1 text-xs font-medium text-ink"
+                                        } else {
+                                            "cursor-pointer rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1 text-xs text-ink-secondary hover:border-white/[0.2]"
+                                        }
+                                    >
+                                        {lbl}
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+                            <span class="font-mono text-[11px] text-ink-tertiary">"Color:"</span>
+                            {badge_colors.into_iter().map(|(key, lbl, hex)| {
+                                view! {
+                                    <button
+                                        type="button"
+                                        on:click=move |_| badge_color.set(key)
+                                        class=move || if badge_color.get() == key {
+                                            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/40 bg-canvas px-2 py-1 text-xs font-medium text-ink"
+                                        } else {
+                                            "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-canvas/60 px-2 py-1 text-xs text-ink-secondary hover:border-white/[0.22]"
+                                        }
+                                    >
+                                        <span class="h-2.5 w-2.5 rounded-full" style=format!("background-color:{hex}")></span>
+                                        {lbl}
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
                     </div>
 
                     // Copyable snippets for every format
                     {move || {
                         let url = target_url();
-                        let md = format!("[![Listed on Altair](https://altair.gerstudio.com/badge.svg)]({url})");
+                        let (alt_text, width, _, img_url) = badge_meta();
+                        let md = format!("[![{alt_text}]({img_url})]({url})");
                         let html = format!(
-                            "<a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\">\n  <img src=\"https://altair.gerstudio.com/badge.svg\" alt=\"Listed on Altair\" width=\"102\" height=\"20\" />\n</a>"
+                            "<a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\">\n  <img src=\"{img_url}\" alt=\"{alt_text}\" width=\"{width}\" height=\"20\" />\n</a>"
                         );
                         let rst = format!(
-                            ".. image:: https://altair.gerstudio.com/badge.svg\n   :target: {url}\n   :alt: Listed on Altair"
+                            ".. image:: {img_url}\n   :target: {url}\n   :alt: {alt_text}"
                         );
                         let asciidoc = format!(
-                            "image:https://altair.gerstudio.com/badge.svg[Listed on Altair,link={url}]"
+                            "image:{img_url}[{alt_text},link={url}]"
                         );
                         let bbcode = format!(
-                            "[url={url}][img]https://altair.gerstudio.com/badge.svg[/img][/url]"
+                            "[url={url}][img]{img_url}[/img][/url]"
                         );
                         view! {
                             <div class="mt-2 space-y-2.5">
@@ -269,10 +352,31 @@ pub fn DocsPage() -> impl IntoView {
                         }
                     }}
 
+                    // All color previews at a glance
+                    <div class="mt-4 rounded-xl border border-white/[0.07] bg-canvas/60 p-3.5">
+                        <div class="font-mono text-[10.5px] uppercase tracking-wider text-ink-tertiary">
+                            "Available Static SVG Variants"
+                        </div>
+                        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                            {badge_colors.into_iter().map(|(key, lbl, _)| {
+                                view! {
+                                    <img src=format!("/badges/listed-{key}.svg") alt=format!("Listed on Altair ({lbl})") width="102" height="20" class="h-5 w-auto rounded-[3px]" />
+                                }
+                            }).collect_view()}
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            {badge_colors.into_iter().map(|(key, lbl, _)| {
+                                view! {
+                                    <img src=format!("/badges/install-{key}.svg") alt=format!("Install with Altair ({lbl})") width="114" height="20" class="h-5 w-auto rounded-[3px]" />
+                                }
+                            }).collect_view()}
+                        </div>
+                    </div>
+
                     <ul class="mt-4 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-ink-secondary">
                         <li><strong class="text-ink">"Why ?launch=1 instead of altair://? "</strong>"GitHub, GitLab, and PyPI strip JavaScript and reject non-HTTPS links inside READMEs. Linking to "<code class="font-mono text-ink">"?launch=1"</code>" routes through HTTPS, attempts to open Altair directly on arrival, and stays cleanly on your app's web page if Altair isn't installed."</li>
                         <li><strong class="text-ink">"Finding your slug: "</strong>"Open your app on "<a href="/catalog" class="text-signal hover:underline">"/catalog"</a>" and copy the segment after "<code class="font-mono text-ink">"/apps/"</code>" (or copy the pre-built Markdown card straight from your app's detail page)."</li>
-                        <li><strong class="text-ink">"Badge asset URL: "</strong><code class="font-mono text-ink">"https://altair.gerstudio.com/badge.svg"</code>" is served as immutable-cached "<code class="font-mono text-ink">"image/svg+xml"</code>" (102×20 px, crisp at any DPI)."</li>
+                        <li><strong class="text-ink">"Badge asset URLs: "</strong><code class="font-mono text-ink">"/badge.svg"</code>" (default sky blue), "<code class="font-mono text-ink">"/badges/listed-&lt;color&gt;.svg"</code>" (102×20 px), and "<code class="font-mono text-ink">"/badges/install-&lt;color&gt;.svg"</code>" (114×20 px) are served as immutable-cached "<code class="font-mono text-ink">"image/svg+xml"</code>" where "<code class="font-mono text-ink">"&lt;color&gt;"</code>" is "<code class="font-mono text-ink">"sky | indigo | emerald | slate | violet | amber | rose"</code>"."</li>
                     </ul>
                 </article>
 

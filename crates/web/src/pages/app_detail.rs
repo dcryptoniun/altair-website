@@ -393,7 +393,10 @@ pub fn AppDetailPage() -> impl IntoView {
                                     <p class="mt-2 text-[11px] text-ink-tertiary">
                                         "GitHub strips JavaScript from READMEs, so "
                                         <code class="font-mono text-ink-secondary">"?launch=1"</code>
-                                        " tries opening Altair directly on arrival and stays cleanly on this page if Altair isn't installed."
+                                        " tries opening Altair directly on arrival and stays cleanly on this page if Altair isn't installed. "
+                                        <a href="/docs#badges" class="text-signal hover:underline">
+                                            "Customize label (Install with Altair) & colors →"
+                                        </a>
                                     </p>
                                 </div>
                             }
