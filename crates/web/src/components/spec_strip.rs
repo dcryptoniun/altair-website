@@ -18,7 +18,7 @@ pub fn SpecStrip() -> impl IntoView {
                     <div class="mt-1 font-mono text-sm font-semibold text-ink tabular-nums">
                         {move || {
                             let c = state.catalog.get().app_count;
-                            if c > 0 { format!("{c} apps") } else { "500 apps".to_string() }
+                            if c > 0 { format!("{c} apps") } else { "—".to_string() }
                         }}
                     </div>
                     <div class="mt-0.5 text-[11px] text-ink-secondary">"+ WinGet FTS5"</div>
