@@ -185,6 +185,71 @@ pub fn CatalogPage() -> impl IntoView {
                 </div>
             </div>
 
+            // Developer Info Banner: Badges & Submissions
+            <div class="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-signal/25 bg-signal/[0.06] p-4 sm:flex-row sm:items-center sm:p-5">
+                <div class="min-w-0 space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-[10.5px] uppercase tracking-wider text-signal">
+                            "For App Developers"
+                        </span>
+                        <img
+                            src="/badge.svg"
+                            alt="Listed on Altair"
+                            width="102"
+                            height="20"
+                            class="h-[18px] w-auto rounded-[3px]"
+                        />
+                        <img
+                            src="/badges/install-indigo.svg"
+                            alt="Install with Altair"
+                            width="114"
+                            height="20"
+                            class="h-[18px] w-auto rounded-[3px]"
+                        />
+                    </div>
+                    <p class="text-xs leading-relaxed text-ink-secondary sm:text-[13px]">
+                        "Is your app listed on Altair? Embed a "
+                        <strong class="text-ink">"Listed on Altair"</strong>
+                        " or "
+                        <strong class="text-ink">"Install with Altair"</strong>
+                        " badge in your README, website, or docs to open your app directly in Altair. Not listed yet? Submit a PR or suggest your app in "
+                        <a
+                            href="https://github.com/dcryptoniun/altair-catalog"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="text-signal hover:underline"
+                        >
+                            "altair-catalog"
+                        </a>
+                        "."
+                    </p>
+                </div>
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <a
+                        href="/docs#badges"
+                        class="btn-primary inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-xs font-medium"
+                    >
+                        "Get Badges →"
+                    </a>
+                    <a
+                        href="https://github.com/dcryptoniun/altair-catalog/blob/main/CONTRIBUTING.md"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn-secondary inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-xs font-medium"
+                    >
+                        "Submit App"
+                    </a>
+                    <a
+                        href="https://github.com/dcryptoniun/altair-catalog/issues/new/choose"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn-secondary inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-xs font-medium"
+                    >
+                        "Suggest App"
+                    </a>
+                </div>
+            </div>
+
             // Search + Controls Bar
             <div class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div class="relative flex-1">

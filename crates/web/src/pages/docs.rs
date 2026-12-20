@@ -352,22 +352,42 @@ pub fn DocsPage() -> impl IntoView {
                         }
                     }}
 
-                    // All color previews at a glance
+                    // All color previews at a glance (click any badge to select it)
                     <div class="mt-4 rounded-xl border border-white/[0.07] bg-canvas/60 p-3.5">
                         <div class="font-mono text-[10.5px] uppercase tracking-wider text-ink-tertiary">
-                            "Available Static SVG Variants"
+                            "Available Static SVG Variants (click any badge to select)"
                         </div>
                         <div class="mt-2.5 flex flex-wrap items-center gap-2">
                             {badge_colors.into_iter().map(|(key, lbl, _)| {
                                 view! {
-                                    <img src=format!("/badges/listed-{key}.svg") alt=format!("Listed on Altair ({lbl})") width="102" height="20" class="h-5 w-auto rounded-[3px]" />
+                                    <button
+                                        type="button"
+                                        title=format!("Select Listed on Altair ({lbl})")
+                                        on:click=move |_| {
+                                            badge_kind.set("listed");
+                                            badge_color.set(key);
+                                        }
+                                        class="cursor-pointer rounded-[4px] transition-transform hover:scale-105 focus:outline-none"
+                                    >
+                                        <img src=format!("/badges/listed-{key}.svg") alt=format!("Listed on Altair ({lbl})") width="102" height="20" class="block h-5 w-auto rounded-[3px]" />
+                                    </button>
                                 }
                             }).collect_view()}
                         </div>
                         <div class="mt-2 flex flex-wrap items-center gap-2">
                             {badge_colors.into_iter().map(|(key, lbl, _)| {
                                 view! {
-                                    <img src=format!("/badges/install-{key}.svg") alt=format!("Install with Altair ({lbl})") width="114" height="20" class="h-5 w-auto rounded-[3px]" />
+                                    <button
+                                        type="button"
+                                        title=format!("Select Install with Altair ({lbl})")
+                                        on:click=move |_| {
+                                            badge_kind.set("install");
+                                            badge_color.set(key);
+                                        }
+                                        class="cursor-pointer rounded-[4px] transition-transform hover:scale-105 focus:outline-none"
+                                    >
+                                        <img src=format!("/badges/install-{key}.svg") alt=format!("Install with Altair ({lbl})") width="114" height="20" class="block h-5 w-auto rounded-[3px]" />
+                                    </button>
                                 }
                             }).collect_view()}
                         </div>
