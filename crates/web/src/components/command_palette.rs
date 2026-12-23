@@ -15,6 +15,16 @@ pub fn CommandPalette() -> impl IntoView {
         if state.palette_open.get() {
             if let Some(el) = input_ref.get() {
                 let _ = el.focus();
+            } else if let Some(window) = web_sys::window() {
+                use wasm_bindgen::JsCast;
+                use wasm_bindgen::closure::Closure;
+                let cb = Closure::once(move || {
+                    if let Some(el) = input_ref.get_untracked() {
+                        let _ = el.focus();
+                    }
+                });
+                let _ = window.request_animation_frame(cb.as_ref().unchecked_ref());
+                cb.forget();
             }
         } else {
             query.set(String::new());
@@ -85,7 +95,7 @@ pub fn CommandPalette() -> impl IntoView {
                                         if q.trim().is_empty() {
                                             nav_for_enter("/catalog", Default::default());
                                         } else {
-                                            nav_for_enter(&format!("/catalog?q={}", q.trim()), Default::default());
+                                            nav_for_enter(&format!("/catalog?q={}", crate::models::url_encode(q.trim())), Default::default());
                                         }
                                     }
                                 }

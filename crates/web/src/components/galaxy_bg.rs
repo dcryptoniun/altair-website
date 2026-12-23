@@ -152,7 +152,11 @@ fn step_state(st: &mut GalaxyState, dt: f64) {
             let start_y = 0.04 + next_rand(&mut st.seed) * 0.36;
             let speed = 340.0 + next_rand(&mut st.seed) * 180.0;
             let angle = 0.42 + next_rand(&mut st.seed) * 0.25; // gentle diagonal downward-left or right
-            let dir = if next_rand(&mut st.seed) > 0.5 { 1.0 } else { -1.0 };
+            let dir = if next_rand(&mut st.seed) > 0.5 {
+                1.0
+            } else {
+                -1.0
+            };
             st.meteor = Some(ShootingStar {
                 x: start_x * st.width,
                 y: start_y * st.height,
@@ -290,12 +294,7 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
     // 4. Occasional subtle shooting star gliding diagonally across the deep sky
     if let Some(m) = st.meteor {
         let t = m.life / m.max_life;
-        let fade = if t < 0.2 {
-            t / 0.2
-        } else {
-            (1.0 - t) / 0.8
-        }
-        .clamp(0.0, 1.0);
+        let fade = if t < 0.2 { t / 0.2 } else { (1.0 - t) / 0.8 }.clamp(0.0, 1.0);
         let speed = (m.vx * m.vx + m.vy * m.vy).sqrt().max(1.0);
         let tail_x = m.x - (m.vx / speed) * m.length;
         let tail_y = m.y - (m.vy / speed) * m.length;
@@ -405,29 +404,31 @@ pub fn GalaxyBackground() -> impl IntoView {
             s.height = h;
             s.dpr = dpr;
         });
-        let _ = window.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+        let _ =
+            window.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
         on_resize.forget();
 
         // Mousemove listener
         let st_move = state.clone();
-        let on_move = Closure::<dyn Fn(web_sys::MouseEvent)>::new(move |ev: web_sys::MouseEvent| {
-            let mut s = st_move.borrow_mut();
-            let px = ev.client_x() as f64;
-            let py = ev.client_y() as f64;
-            s.cursor_px_x = px;
-            s.cursor_px_y = py;
-            s.mouse_x = if s.width > 0.0 {
-                (px / s.width) * 2.0 - 1.0
-            } else {
-                0.0
-            };
-            s.mouse_y = if s.height > 0.0 {
-                (py / s.height) * 2.0 - 1.0
-            } else {
-                0.0
-            };
-            s.cursor_active = true;
-        });
+        let on_move =
+            Closure::<dyn Fn(web_sys::MouseEvent)>::new(move |ev: web_sys::MouseEvent| {
+                let mut s = st_move.borrow_mut();
+                let px = ev.client_x() as f64;
+                let py = ev.client_y() as f64;
+                s.cursor_px_x = px;
+                s.cursor_px_y = py;
+                s.mouse_x = if s.width > 0.0 {
+                    (px / s.width) * 2.0 - 1.0
+                } else {
+                    0.0
+                };
+                s.mouse_y = if s.height > 0.0 {
+                    (py / s.height) * 2.0 - 1.0
+                } else {
+                    0.0
+                };
+                s.cursor_active = true;
+            });
         let _ =
             window.add_event_listener_with_callback("mousemove", on_move.as_ref().unchecked_ref());
         on_move.forget();
@@ -438,10 +439,8 @@ pub fn GalaxyBackground() -> impl IntoView {
             let on_leave = Closure::<dyn Fn()>::new(move || {
                 st_leave.borrow_mut().cursor_active = false;
             });
-            let _ = doc.add_event_listener_with_callback(
-                "mouseleave",
-                on_leave.as_ref().unchecked_ref(),
-            );
+            let _ = doc
+                .add_event_listener_with_callback("mouseleave", on_leave.as_ref().unchecked_ref());
             on_leave.forget();
         }
 

@@ -2,7 +2,7 @@ use crate::deeplink::copy_to_clipboard;
 use crate::state::AppState;
 use leptos::prelude::*;
 
-const CLI_DOCS_CODE: &str = "# Launch or focus the Altair desktop UI\naltair ui\n\n# Sync the nightly SHA-256 verified catalog & Scoop buckets\naltair sync\n\n# Check pending updates across enabled sources\naltair check\n\n# Upgrade all actionable packages (or target a specific ID)\naltair update --all\naltair update --id Git.Git\naltair update --id npm:@typescript/native-preview\n\n# Export installed apps (.toml bundle, winget JSON, or .ps1 script)\naltair export --format toml --out apps.toml\naltair export --format winget-json --out apps.json\naltair export --format ps1 --out setup.ps1\n\n# Restore from Altair .toml, UniGetUI .ubundle/.json, or winget JSON\naltair restore --file setup.ubundle";
+const CLI_DOCS_CODE: &str = "# Launch or focus the Altair desktop UI\naltair ui\n\n# Sync the nightly SHA-256 verified catalog & Scoop buckets\naltair sync\n\n# Check pending updates across enabled sources\naltair check\n\n# Upgrade all actionable packages (or target a specific ID)\naltair update --all\naltair update --id Git.Git\naltair update --id npm:@typescript/native-preview\n\n# Export installed apps (.toml bundle, winget JSON, or .ps1 script)\naltair export --format toml --out apps.toml\naltair export --format winget-json --out apps.json\naltair export --format ps1 --out setup.ps1\n\n# Inspect or manage Windows Debloater presets & rollbacks\naltair debloat status\naltair debloat presets\naltair debloat plan --preset safe-recommended\naltair debloat undo";
 
 const CATALOG_TOML_SNIPPET: &str = "[[apps]]\nslug = \"sharex\"\nname = \"ShareX\"\npublisher = \"ShareX Team\"\nsummary = \"Open-source screen capture, file sharing, and productivity tool.\"\ndescription = \"Optional multi-sentence description shown on App Detail.\"\ncategories = [\"utilities\", \"design\"]\ntags = [\"screenshot\", \"recorder\", \"foss\"]\nbadges = [\"foss\", \"portable\", \"verified\", \"no-telemetry\"]\nlicense = \"GPL-3.0\"\nhomepage = \"https://getsharex.com/\"\nrepository = \"https://github.com/ShareX/ShareX\"\npopularity_score = 88\n\n[apps.sources]\nwinget = \"ShareX.ShareX\"\nscoop = \"extras/sharex\"\n# Optional:\n# choco = \"sharex\"\n# github_repo = \"ShareX/ShareX\"\n# github_setup_asset = \"ShareX-{version}-setup.exe\"\n# github_portable_asset = \"ShareX-*-portable.zip\"\n# github_arm64_asset = \"ShareX-*-arm64.exe\"\nportable_available = true";
 
@@ -79,7 +79,11 @@ pub fn DocsPage() -> impl IntoView {
         } else {
             clean
         };
-        let suffix = if badge_auto_open.get() { "?launch=1" } else { "" };
+        let suffix = if badge_auto_open.get() {
+            "?launch=1"
+        } else {
+            ""
+        };
         format!("https://altair.gerstudio.com/apps/{slug}{suffix}")
     };
 
@@ -418,7 +422,7 @@ pub fn DocsPage() -> impl IntoView {
                     <ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm text-ink-secondary">
                         <li><strong class="text-ink">"Exact Source Verification: "</strong>"Verify case-sensitive WinGet IDs via "<code class="font-mono text-xs">"winget show --id <Id> --exact"</code>", prefix Scoop buckets ("<code class="font-mono text-xs">"main/"</code>", "<code class="font-mono text-xs">"extras/"</code>", "<code class="font-mono text-xs">"games/"</code>"), and verify "<code class="font-mono text-xs">"--scope user"</code>" before marking "<code class="font-mono text-xs">"no_admin_required = true"</code>"."</li>
                         <li><strong class="text-ink">"GitHub Asset Hints: "</strong>"Use "<code class="font-mono text-xs">"github_setup_asset"</code>", "<code class="font-mono text-xs">"github_portable_asset"</code>", and "<code class="font-mono text-xs">"github_arm64_asset"</code>" (supporting "<code class="font-mono text-xs">"{version}"</code>", "<code class="font-mono text-xs">"{tag}"</code>", and "<code class="font-mono text-xs">"*"</code>") when a release ships multiple Windows files."</li>
-                        <li><strong class="text-ink">"Categories: "</strong><code class="font-mono text-[11px] text-ink-secondary">"browsers, developer, media, design, productivity, utilities, customization, hardware, gaming, security, communication, ai, cloud, education, finance, foss-gems"</code>"."</li>
+                        <li><strong class="text-ink">"Categories: "</strong><code class="font-mono text-[11px] text-ink-secondary">"browsers, developer, media, design, productivity, office-documents, utilities, backup-sync, customization, hardware, gaming, security, communication, ai, cloud, education, finance, foss-gems"</code>"."</li>
                         <li><strong class="text-ink">"Local Check: "</strong>"Run "<code class="font-mono text-xs text-ink">"python3 scripts/build_catalog.py --check"</code>" before opening your PR. Merged apps publish automatically in the nightly catalog release without waiting for an Altair binary update."</li>
                     </ul>
                 </article>

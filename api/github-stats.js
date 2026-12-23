@@ -32,13 +32,54 @@ async function fetchJson(url, extraHeaders = {}) {
   return res.json();
 }
 
-export default async function handler(_req, res) {
+const MAX_RELEASE_PAGES = 20;
+const SHIELDS_NUMERIC_RE = /^\d[\d.,]*[kKmMbB]?$/;
+
+function isNumericShieldsMessage(value) {
+  return typeof value === 'string' && SHIELDS_NUMERIC_RE.test(value.trim());
+}
+
+async function fetchAllReleaseDownloads(ghHeaders) {
+  let total = 0;
+  for (let page = 1; page <= MAX_RELEASE_PAGES; page += 1) {
+    const releasesJson = await fetchJson(
+      `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100&page=${page}`,
+      ghHeaders,
+    );
+    if (!Array.isArray(releasesJson)) {
+      break;
+    }
+    for (const rel of releasesJson) {
+      if (Array.isArray(rel?.assets)) {
+        for (const asset of rel.assets) {
+          total += Number(asset?.download_count) || 0;
+        }
+      }
+    }
+    if (releasesJson.length < 100) {
+      break;
+    }
+  }
+  return total;
+}
+
+export default async function handler(req, res) {
+  const method = (req?.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.status(405).json({ error: 'Method Not Allowed' });
+    return;
+  }
+
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 'no-store');
 
   const ghHeaders = { Accept: 'application/vnd.github+json' };
-  if (process.env.GITHUB_TOKEN) {
-    ghHeaders.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const token = (process.env.GITHUB_TOKEN || '').trim();
+  if (token) {
+    ghHeaders.Authorization = `Bearer ${token}`;
   }
 
   let stars = null;
@@ -48,26 +89,18 @@ export default async function handler(_req, res) {
   let source = 'github';
 
   try {
-    const [repoJson, releasesJson] = await Promise.all([
+    const [repoJson, totalDownloads] = await Promise.all([
       fetchJson(`https://api.github.com/repos/${OWNER}/${REPO}`, ghHeaders),
-      fetchJson(`https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=100`, ghHeaders),
+      fetchAllReleaseDownloads(ghHeaders),
     ]);
 
     if (typeof repoJson?.stargazers_count === 'number') {
       stars = repoJson.stargazers_count;
       starsText = formatCount(stars);
     }
-    if (Array.isArray(releasesJson)) {
-      downloads = releasesJson.reduce(
-        (sum, rel) =>
-          sum +
-          (Array.isArray(rel?.assets)
-            ? rel.assets.reduce((aSum, asset) => aSum + (Number(asset?.download_count) || 0), 0)
-            : 0),
-        0,
-      );
-      downloadsText = formatCount(downloads);
-    }
+    downloads = totalDownloads;
+    downloadsText = formatCount(downloads);
+    res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
   } catch {
     source = 'shields-fallback';
     try {
@@ -75,15 +108,27 @@ export default async function handler(_req, res) {
         fetchJson(`https://img.shields.io/github/stars/${OWNER}/${REPO}.json`),
         fetchJson(`https://img.shields.io/github/downloads/${OWNER}/${REPO}/total.json`),
       ]);
-      if (starsBadge?.message) {
-        starsText = String(starsBadge.message);
+      if (isNumericShieldsMessage(starsBadge?.message)) {
+        starsText = starsBadge.message.trim();
       }
-      if (dlBadge?.message) {
-        downloadsText = String(dlBadge.message);
+      if (isNumericShieldsMessage(dlBadge?.message)) {
+        downloadsText = dlBadge.message.trim();
+      }
+      if (starsText || downloadsText) {
+        res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
+      } else {
+        source = 'unavailable';
+        res.setHeader('Cache-Control', 'no-store');
       }
     } catch {
       source = 'unavailable';
+      res.setHeader('Cache-Control', 'no-store');
     }
+  }
+
+  if (method === 'HEAD') {
+    res.status(200).end();
+    return;
   }
 
   res.status(200).json({
@@ -92,6 +137,6 @@ export default async function handler(_req, res) {
     downloads,
     downloadsText,
     source,
-    cachedForSeconds: 900,
+    cachedForSeconds: source === 'github' ? 900 : source === 'shields-fallback' ? 120 : 0,
   });
 }

@@ -14,6 +14,7 @@ pub struct AppState {
     pub live_downloads: RwSignal<Option<String>>,
     pub palette_open: RwSignal<bool>,
     pub toast: RwSignal<Option<String>>,
+    toast_seq: RwSignal<u64>,
 }
 
 impl AppState {
@@ -27,15 +28,17 @@ impl AppState {
             live_downloads: RwSignal::new(None),
             palette_open: RwSignal::new(false),
             toast: RwSignal::new(None),
+            toast_seq: RwSignal::new(0),
         };
 
         // Load release.json
         let release_sig = state.release;
         spawn_local(async move {
-            if let Ok(resp) = Request::get("/data/release.json").send().await {
-                if let Ok(data) = resp.json::<ReleaseInfo>().await {
-                    release_sig.set(data);
-                }
+            if let Ok(resp) = Request::get("/data/release.json").send().await
+                && resp.ok()
+                && let Ok(data) = resp.json::<ReleaseInfo>().await
+            {
+                release_sig.set(data);
             }
         });
 
@@ -43,21 +46,23 @@ impl AppState {
         let catalog_sig = state.catalog;
         let loaded_sig = state.catalog_loaded;
         spawn_local(async move {
-            if let Ok(resp) = Request::get("/data/catalog.json").send().await {
-                if let Ok(data) = resp.json::<CatalogBundle>().await {
-                    catalog_sig.set(data);
-                    loaded_sig.set(true);
-                }
+            if let Ok(resp) = Request::get("/data/catalog.json").send().await
+                && resp.ok()
+                && let Ok(data) = resp.json::<CatalogBundle>().await
+            {
+                catalog_sig.set(data);
+                loaded_sig.set(true);
             }
         });
 
         // Load changelog.json
         let changelog_sig = state.changelog;
         spawn_local(async move {
-            if let Ok(resp) = Request::get("/data/changelog.json").send().await {
-                if let Ok(data) = resp.json::<ChangelogData>().await {
-                    changelog_sig.set(data);
-                }
+            if let Ok(resp) = Request::get("/data/changelog.json").send().await
+                && resp.ok()
+                && let Ok(data) = resp.json::<ChangelogData>().await
+            {
+                changelog_sig.set(data);
             }
         });
 
@@ -65,16 +70,15 @@ impl AppState {
         let stars_sig = state.live_stars;
         let dl_sig = state.live_downloads;
         spawn_local(async move {
-            if let Ok(resp) = Request::get("/api/github-stats").send().await {
-                if resp.ok() {
-                    if let Ok(data) = resp.json::<LiveStatsResponse>().await {
-                        if data.stars_text.is_some() {
-                            stars_sig.set(data.stars_text);
-                        }
-                        if data.downloads_text.is_some() {
-                            dl_sig.set(data.downloads_text);
-                        }
-                    }
+            if let Ok(resp) = Request::get("/api/github-stats").send().await
+                && resp.ok()
+                && let Ok(data) = resp.json::<LiveStatsResponse>().await
+            {
+                if data.stars_text.is_some() {
+                    stars_sig.set(data.stars_text);
+                }
+                if data.downloads_text.is_some() {
+                    dl_sig.set(data.downloads_text);
                 }
             }
         });
@@ -84,12 +88,17 @@ impl AppState {
 
     pub fn show_toast(self, msg: impl Into<String>) {
         let toast_sig = self.toast;
+        let seq_sig = self.toast_seq;
+        let next_seq = seq_sig.get_untracked().wrapping_add(1);
+        seq_sig.set(next_seq);
         toast_sig.set(Some(msg.into()));
         if let Some(window) = web_sys::window() {
             use wasm_bindgen::JsCast;
             use wasm_bindgen::closure::Closure;
             let cb = Closure::once(move || {
-                toast_sig.set(None);
+                if seq_sig.get_untracked() == next_seq {
+                    toast_sig.set(None);
+                }
             });
             let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
                 cb.as_ref().unchecked_ref(),
@@ -101,7 +110,7 @@ impl AppState {
 
     pub fn trigger_install(self, app: AppEntry) {
         let url = app.deeplink_url();
-        let slug = app.slug.clone();
+        let slug = crate::models::url_encode(&app.slug);
         self.show_toast(format!("Launching {} in Altair…", app.name));
         launch_altair_deeplink(
             &url,

@@ -47,6 +47,11 @@ pub fn launch_altair_deeplink(
     });
     let _ = window.add_event_listener_with_callback("blur", blur_cb.as_ref().unchecked_ref());
 
+    if !deeplink_url.starts_with("altair://") && !deeplink_url.starts_with("altair-dev://") {
+        on_missing();
+        return;
+    }
+
     // Trigger real OS protocol handler via a temporary hidden anchor click
     if let Ok(anchor) = document.create_element("a") {
         let _ = anchor.set_attribute("href", deeplink_url);

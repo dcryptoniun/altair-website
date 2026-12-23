@@ -192,21 +192,31 @@ impl AppEntry {
     }
 
     pub fn cli_command(&self) -> String {
-        if let Some(id) = &self.sources.winget {
-            format!("altair install {id}")
-        } else if let Some(id) = &self.sources.scoop {
-            format!("altair install {id}")
-        } else if let Some(id) = &self.sources.choco {
-            format!("altair install {id}")
+        if let Some(id) = &self.sources.winget
+            && is_safe_pkg_id(id)
+        {
+            format!("winget install --id {id} --exact")
+        } else if let Some(id) = &self.sources.scoop
+            && is_safe_pkg_id(id)
+        {
+            format!("scoop install {id}")
+        } else if let Some(id) = &self.sources.choco
+            && is_safe_pkg_id(id)
+        {
+            format!("choco install {id} -y")
         } else {
-            format!("altair install {}", self.slug)
+            self.deeplink_url()
         }
     }
 
     pub fn deeplink_url(&self) -> String {
         let id = self.primary_install_id();
         let src = self.primary_provider_key();
-        format!("altair://install?id={}&source={src}", url_encode(id))
+        if is_safe_pkg_id(id) {
+            format!("altair://install?id={}&source={src}", url_encode(id))
+        } else {
+            format!("altair://app/{}", url_encode(&self.slug))
+        }
     }
 
     pub fn initials(&self) -> String {
@@ -288,7 +298,16 @@ pub fn format_date(iso: &str) -> String {
     format!("{month} {day}, {y}")
 }
 
-fn url_encode(input: &str) -> String {
+pub(crate) fn is_safe_pkg_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && !id.starts_with('-')
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_' | b'/' | b'+'))
+}
+
+pub(crate) fn url_encode(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for b in input.bytes() {
         match b {
