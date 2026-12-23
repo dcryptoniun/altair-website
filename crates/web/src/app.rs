@@ -26,38 +26,39 @@ pub fn App() -> impl IntoView {
         let Some(window) = web_sys::window() else {
             return;
         };
-        let cb = Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(move |ev: web_sys::KeyboardEvent| {
-            let key = ev.key();
-            if (ev.ctrl_key() || ev.meta_key()) && key.eq_ignore_ascii_case("k") {
-                ev.prevent_default();
-                state.palette_open.update(|v| *v = !*v);
-                return;
-            }
-            if key == "Escape" {
-                state.palette_open.set(false);
-                return;
-            }
-            if key == "/" && !ev.ctrl_key() && !ev.meta_key() && !ev.alt_key() {
-                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                    let active_tag = doc
-                        .active_element()
-                        .map(|el| el.tag_name().to_ascii_lowercase())
-                        .unwrap_or_default();
-                    if matches!(active_tag.as_str(), "input" | "textarea" | "select") {
-                        return;
-                    }
-                    if let Some(input) = doc.get_element_by_id("catalog-search-input") {
-                        ev.prevent_default();
-                        if let Ok(html_input) = input.dyn_into::<web_sys::HtmlElement>() {
-                            let _ = html_input.focus();
+        let cb =
+            Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(move |ev: web_sys::KeyboardEvent| {
+                let key = ev.key();
+                if (ev.ctrl_key() || ev.meta_key()) && key.eq_ignore_ascii_case("k") {
+                    ev.prevent_default();
+                    state.palette_open.update(|v| *v = !*v);
+                    return;
+                }
+                if key == "Escape" {
+                    state.palette_open.set(false);
+                    return;
+                }
+                if key == "/" && !ev.ctrl_key() && !ev.meta_key() && !ev.alt_key() {
+                    if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                        let active_tag = doc
+                            .active_element()
+                            .map(|el| el.tag_name().to_ascii_lowercase())
+                            .unwrap_or_default();
+                        if matches!(active_tag.as_str(), "input" | "textarea" | "select") {
+                            return;
                         }
-                    } else {
-                        ev.prevent_default();
-                        state.palette_open.set(true);
+                        if let Some(input) = doc.get_element_by_id("catalog-search-input") {
+                            ev.prevent_default();
+                            if let Ok(html_input) = input.dyn_into::<web_sys::HtmlElement>() {
+                                let _ = html_input.focus();
+                            }
+                        } else {
+                            ev.prevent_default();
+                            state.palette_open.set(true);
+                        }
                     }
                 }
-            }
-        });
+            });
         let _ = window.add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref());
         cb.forget();
     });
@@ -68,9 +69,15 @@ pub fn App() -> impl IntoView {
                 <GalaxyBackground />
 
                 <div class="relative z-10 flex min-h-screen flex-col">
+                    <a
+                        href="#main-content"
+                        class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-surface-2 focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-ink focus:ring-2 focus:ring-signal"
+                    >
+                        "Skip to main content"
+                    </a>
                     <Navbar />
 
-                    <main class="flex-1">
+                    <main id="main-content" class="flex-1">
                         <Routes fallback=NotFoundPage>
                             <Route path=path!("/") view=HomePage />
                             <Route path=path!("/catalog") view=CatalogPage />

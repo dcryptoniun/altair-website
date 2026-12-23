@@ -74,20 +74,30 @@ pub fn DownloadPage() -> impl IntoView {
                     <div>
                         // Contextual notice when redirected from "Install with Altair" because altair:// didn't open
                         {if is_missing {
+                            let safe_slug = (!app_slug.is_empty()
+                                && app_slug.len() <= 128
+                                && app_slug
+                                    .bytes()
+                                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+                                && !app_slug.starts_with('-')
+                                && !app_slug.contains(".."))
+                            .then_some(app_slug.as_str());
                             let app_name = requested_app
                                 .as_ref()
                                 .map(|a| a.name.clone())
                                 .unwrap_or_else(|| {
-                                    if app_slug.is_empty() {
-                                        "your selected app".to_string()
-                                    } else {
-                                        app_slug.clone()
-                                    }
+                                    safe_slug
+                                        .unwrap_or("your selected app")
+                                        .to_string()
                                 });
                             let cli_cmd = requested_app
                                 .as_ref()
                                 .map(|a| a.cli_command())
-                                .unwrap_or_else(|| format!("altair install {app_slug}"));
+                                .unwrap_or_else(|| {
+                                    safe_slug
+                                        .map(|s| format!("altair://app/{s}"))
+                                        .unwrap_or_else(|| "altair update --check".to_string())
+                                });
                             let cli_copy = cli_cmd.clone();
                             let retry_app = requested_app.clone();
 
@@ -265,9 +275,17 @@ pub fn DownloadPage() -> impl IntoView {
                                 }.into_any()).collect_view()
                             } else {
                                 artifacts.into_iter().map(|(badge, title, subtitle, asset)| {
+                                    let ps_esc = |raw: &str| {
+                                        raw.replace('\'', "''")
+                                            .replace('\u{2018}', "\u{2018}\u{2018}")
+                                            .replace('\u{2019}', "\u{2019}\u{2019}")
+                                            .replace('\u{201A}', "\u{201A}\u{201A}")
+                                            .replace('\u{201B}', "\u{201B}\u{201B}")
+                                    };
                                     let ps_cmd = format!(
-                                        "(Get-FileHash \".\\{}\" -Algorithm SHA256).Hash -eq \"{}\"",
-                                        asset.name, asset.sha256
+                                        "(Get-FileHash -LiteralPath '.\\{}' -Algorithm SHA256).Hash -eq '{}'",
+                                        ps_esc(&asset.name),
+                                        ps_esc(&asset.sha256)
                                     );
                                     let is_recommended = badge == "Recommended";
                                     let sha_present = !asset.sha256.is_empty();

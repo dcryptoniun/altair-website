@@ -192,7 +192,23 @@ fn find_catalog_dir(root: &Path) -> Option<PathBuf> {
         root.join("../altair-catalog/catalog"),
         root.join("../AltairAppStore/assets/catalog"),
     ];
-    candidates.into_iter().find(|p| p.join("curated.toml").exists())
+    candidates
+        .into_iter()
+        .find(|p| p.join("curated.toml").exists())
+}
+
+fn sanitize_http_url(raw: &str, field: &str, slug: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("https://") || lower.starts_with("http://") {
+        trimmed.to_string()
+    } else {
+        eprintln!("[xtask warn] Dropping non-http(s) {field} URL for '{slug}': {trimmed}");
+        String::new()
+    }
 }
 
 pub fn sync_catalog(root: &Path) -> Result<()> {
@@ -202,13 +218,20 @@ pub fn sync_catalog(root: &Path) -> Result<()> {
 
     let Some(cat_dir) = find_catalog_dir(root) else {
         if out_path.exists() {
-            println!("[xtask] No catalog source directory found; keeping existing public/data/catalog.json");
+            println!(
+                "[xtask] No catalog source directory found; keeping existing public/data/catalog.json"
+            );
             return Ok(());
         }
-        anyhow::bail!("Could not locate altair-catalog/catalog directory and no fallback catalog.json exists");
+        anyhow::bail!(
+            "Could not locate altair-catalog/catalog directory and no fallback catalog.json exists"
+        );
     };
 
-    println!("[xtask] Loading catalog manifests from {}", cat_dir.display());
+    println!(
+        "[xtask] Loading catalog manifests from {}",
+        cat_dir.display()
+    );
 
     // 1. Starter packs
     let mut pack_slugs = HashSet::new();
@@ -264,11 +287,29 @@ pub fn sync_catalog(root: &Path) -> Result<()> {
             .with_context(|| format!("Failed to parse {}", file.display()))?;
         for raw in parsed.apps {
             if !seen_slugs.insert(raw.slug.clone()) {
+                eprintln!(
+                    "[xtask warn] Skipping duplicate app slug '{}' from {}",
+                    raw.slug,
+                    file.display()
+                );
                 continue;
             }
-            let in_starter_pack = pack_slugs.contains(&raw.slug);
+            let slug = raw.slug;
+            let homepage = sanitize_http_url(&raw.homepage, "homepage", &slug);
+            let repository = sanitize_http_url(&raw.repository, "repository", &slug);
+            let icon = sanitize_http_url(&raw.media.icon, "icon", &slug);
+            let screenshots: Vec<String> = raw
+                .media
+                .screenshots
+                .into_iter()
+                .filter_map(|s| {
+                    let clean = sanitize_http_url(&s, "screenshot", &slug);
+                    if clean.is_empty() { None } else { Some(clean) }
+                })
+                .collect();
+            let in_starter_pack = pack_slugs.contains(&slug);
             apps.push(AppEntry {
-                slug: raw.slug,
+                slug,
                 name: raw.name,
                 publisher: raw.publisher,
                 summary: raw.summary,
@@ -277,8 +318,8 @@ pub fn sync_catalog(root: &Path) -> Result<()> {
                 tags: raw.tags,
                 badges: raw.badges,
                 license: raw.license,
-                homepage: raw.homepage,
-                repository: raw.repository,
+                homepage,
+                repository,
                 version: raw.version,
                 size_mb: raw.size_mb,
                 installer_type: raw.installer_type,
@@ -292,21 +333,32 @@ pub fn sync_catalog(root: &Path) -> Result<()> {
                     github_repo: raw.sources.github_repo.filter(|s| !s.trim().is_empty()),
                     msstore: raw.sources.msstore.filter(|s| !s.trim().is_empty()),
                     portable_available: raw.sources.portable_available,
-                    github_setup_asset: raw.sources.github_setup_asset.filter(|s| !s.trim().is_empty()),
-                    github_portable_asset: raw.sources.github_portable_asset.filter(|s| !s.trim().is_empty()),
-                    github_arm64_asset: raw.sources.github_arm64_asset.filter(|s| !s.trim().is_empty()),
+                    github_setup_asset: raw
+                        .sources
+                        .github_setup_asset
+                        .filter(|s| !s.trim().is_empty()),
+                    github_portable_asset: raw
+                        .sources
+                        .github_portable_asset
+                        .filter(|s| !s.trim().is_empty()),
+                    github_arm64_asset: raw
+                        .sources
+                        .github_arm64_asset
+                        .filter(|s| !s.trim().is_empty()),
                 },
-                icon: raw.media.icon,
-                screenshots: raw.media.screenshots,
+                icon,
+                screenshots,
                 in_starter_pack,
             });
         }
     }
 
     apps.sort_by(|a, b| {
-        b.popularity_score
-            .cmp(&a.popularity_score)
-            .then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()))
+        b.popularity_score.cmp(&a.popularity_score).then_with(|| {
+            a.name
+                .to_ascii_lowercase()
+                .cmp(&b.name.to_ascii_lowercase())
+        })
     });
 
     // 3. Categories
@@ -318,7 +370,10 @@ pub fn sync_catalog(root: &Path) -> Result<()> {
             raw.categories
                 .into_iter()
                 .map(|c| {
-                    let count = apps.iter().filter(|a| a.categories.contains(&c.slug)).count();
+                    let count = apps
+                        .iter()
+                        .filter(|a| a.categories.contains(&c.slug))
+                        .count();
                     CategoryEntry {
                         short_name: if c.short_name.is_empty() {
                             c.display_name.clone()

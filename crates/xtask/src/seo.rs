@@ -22,14 +22,14 @@ fn escape_html(input: &str) -> String {
 }
 
 fn replace_meta_tag(html: &str, marker: &str, replacement: &str) -> String {
-    if let Some(start) = html.find(marker) {
-        if let Some(end_rel) = html[start..].find('>') {
-            let mut out = String::with_capacity(html.len() + replacement.len());
-            out.push_str(&html[..start]);
-            out.push_str(replacement);
-            out.push_str(&html[start + end_rel + 1..]);
-            return out;
-        }
+    if let Some(start) = html.find(marker)
+        && let Some(end_rel) = html[start..].find('>')
+    {
+        let mut out = String::with_capacity(html.len() + replacement.len());
+        out.push_str(&html[..start]);
+        out.push_str(replacement);
+        out.push_str(&html[start + end_rel + 1..]);
+        return out;
     }
     html.to_string()
 }
@@ -113,35 +113,120 @@ fn render_page(
     page
 }
 
+fn is_valid_slug(slug: &str) -> bool {
+    let bytes = slug.as_bytes();
+    if bytes.is_empty() || bytes.len() > 128 {
+        return false;
+    }
+    if slug.contains("..") || slug.contains('/') || slug.contains('\\') {
+        return false;
+    }
+    let first = bytes[0];
+    if !(first.is_ascii_lowercase() || first.is_ascii_digit()) {
+        return false;
+    }
+    bytes[1..]
+        .iter()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+fn is_free_or_foss(badges: &[String], license: &str) -> bool {
+    if badges.iter().any(|b| {
+        matches!(
+            b.to_ascii_lowercase().as_str(),
+            "foss" | "free" | "open-source" | "opensource" | "freeware"
+        )
+    }) {
+        return true;
+    }
+    let l = license.to_ascii_lowercase();
+    if l.is_empty()
+        || l.contains("proprietary")
+        || l.contains("commercial")
+        || l.contains("trial")
+        || l.contains("paid")
+        || l.contains("shareware")
+        || l.contains("freemium")
+    {
+        return false;
+    }
+    [
+        "mit",
+        "apache",
+        "gpl",
+        "lgpl",
+        "agpl",
+        "bsd",
+        "mpl",
+        "isc",
+        "unlicense",
+        "cc0",
+        "epl",
+        "zlib",
+        "wtfpl",
+        "0bsd",
+        "freeware",
+        "public domain",
+    ]
+    .iter()
+    .any(|kw| l.contains(kw))
+}
+
+fn json_ld_script(payload: &serde_json::Value) -> String {
+    format!(
+        r#"<script type="application/ld+json">{}</script>"#,
+        payload.to_string().replace("</", "<\\/")
+    )
+}
+
 pub fn prerender_dist(root: &Path) -> Result<()> {
     let dist_dir = root.join("dist");
     let index_path = dist_dir.join("index.html");
-    let template = fs::read_to_string(&index_path)
-        .with_context(|| format!("Missing built template at {} — run `trunk build` first", index_path.display()))?;
+    let template = fs::read_to_string(&index_path).with_context(|| {
+        format!(
+            "Missing built template at {} — run `trunk build` first",
+            index_path.display()
+        )
+    })?;
 
-    let release: ReleaseInfo = serde_json::from_str(&fs::read_to_string(
-        root.join("public/data/release.json"),
-    )?)
-    .context("Failed to read public/data/release.json")?;
+    let release: ReleaseInfo =
+        serde_json::from_str(&fs::read_to_string(root.join("public/data/release.json"))?)
+            .context("Failed to read public/data/release.json")?;
 
-    let catalog: CatalogBundle = serde_json::from_str(&fs::read_to_string(
-        root.join("public/data/catalog.json"),
-    )?)
-    .context("Failed to read public/data/catalog.json")?;
+    let catalog: CatalogBundle =
+        serde_json::from_str(&fs::read_to_string(root.join("public/data/catalog.json"))?)
+            .context("Failed to read public/data/catalog.json")?;
 
     let default_og = format!("{SITE_ORIGIN}/screenshots/home.png");
     let mut sitemap_urls = Vec::with_capacity(catalog.apps.len() + 6);
 
     // 1. Static core routes
-    let home_ld = format!(
-        r#"<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Altair App Store","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","softwareVersion":"{}","url":"{SITE_ORIGIN}/","offers":{{"@type":"Offer","price":"0","priceCurrency":"USD"}}}}</script>"#,
-        escape_html(&release.tag_name)
-    );
+    let home_payload = serde_json::json!({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Altair App Store",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": release.tag_name,
+        "url": format!("{SITE_ORIGIN}/"),
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        }
+    });
+    let home_ld = json_ld_script(&home_payload);
     let home_html = render_page(
         &template,
         "/",
-        &format!("Altair App Store {} — Native Windows App Store in Pure Rust", release.tag_name),
-        &format!("Browse, install, batch-provision, and update {} verified Windows apps natively. Pure Rust + GPUI storefront uniting WinGet, Scoop, Chocolatey, and GitHub Releases.", catalog.app_count),
+        &format!(
+            "Altair App Store {} — Native Windows App Store in Pure Rust",
+            release.tag_name
+        ),
+        &format!(
+            "Browse, install, batch-provision, and update {} verified Windows apps natively. Pure Rust + GPUI storefront uniting WinGet, Scoop, Chocolatey, and GitHub Releases.",
+            catalog.app_count
+        ),
         &default_og,
         &home_ld,
         "<noscript><h1>Altair App Store</h1><p>Native Windows App Store built in Pure Rust with GPUI. Enable JavaScript/WebAssembly to explore the interactive storefront and catalog.</p></noscript>",
@@ -182,7 +267,11 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
             &desc,
             &default_og,
             "",
-            &format!("<noscript><h1>{}</h1><p>{}</p></noscript>", escape_html(&title), escape_html(&desc)),
+            &format!(
+                "<noscript><h1>{}</h1><p>{}</p></noscript>",
+                escape_html(&title),
+                escape_html(&desc)
+            ),
         );
         fs::write(dir.join("index.html"), html)?;
         sitemap_urls.push(route.to_string());
@@ -191,6 +280,9 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
     // 2. Per-app static SEO shells (/apps/:slug/index.html)
     let apps_root = dist_dir.join("apps");
     for app in &catalog.apps {
+        if !is_valid_slug(&app.slug) {
+            anyhow::bail!("Refusing to prerender unsafe app slug '{}'", app.slug);
+        }
         let route = format!("/apps/{}", app.slug);
         let dir = apps_root.join(&app.slug);
         fs::create_dir_all(&dir)?;
@@ -208,28 +300,35 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
             .cloned()
             .unwrap_or_else(|| default_og.clone());
 
-        let ld_payload = serde_json::json!({
-            "@context": "https://schema.org",
-            "@type": "SoftwareApplication",
-            "name": app.name,
-            "operatingSystem": "Windows",
-            "softwareVersion": app.version,
-            "description": desc,
-            "url": format!("{SITE_ORIGIN}{route}"),
-            "author": {
+        let mut ld_obj = serde_json::Map::new();
+        ld_obj.insert("@context".into(), serde_json::json!("https://schema.org"));
+        ld_obj.insert("@type".into(), serde_json::json!("SoftwareApplication"));
+        ld_obj.insert("name".into(), serde_json::json!(app.name));
+        ld_obj.insert("operatingSystem".into(), serde_json::json!("Windows"));
+        ld_obj.insert("softwareVersion".into(), serde_json::json!(app.version));
+        ld_obj.insert("description".into(), serde_json::json!(desc));
+        ld_obj.insert(
+            "url".into(),
+            serde_json::json!(format!("{SITE_ORIGIN}{route}")),
+        );
+        ld_obj.insert(
+            "author".into(),
+            serde_json::json!({
                 "@type": "Organization",
                 "name": app.publisher,
-            },
-            "offers": {
-                "@type": "Offer",
-                "price": "0",
-                "priceCurrency": "USD"
-            }
-        });
-        let ld = format!(
-            r#"<script type="application/ld+json">{}</script>"#,
-            ld_payload.to_string().replace("</", "<\\/")
+            }),
         );
+        if is_free_or_foss(&app.badges, &app.license) {
+            ld_obj.insert(
+                "offers".into(),
+                serde_json::json!({
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                }),
+            );
+        }
+        let ld = json_ld_script(&serde_json::Value::Object(ld_obj));
         let noscript = format!(
             "<noscript><h1>{}</h1><p>{}</p><p>Publisher: {} | Version: {}</p><p><a href=\"/catalog\">Browse Altair Catalog</a></p></noscript>",
             escape_html(&app.name),
@@ -272,4 +371,36 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
         catalog.apps.len()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn slug_validation_blocks_traversal() {
+        assert!(is_valid_slug("powertoys"));
+        assert!(is_valid_slug("7-zip"));
+        assert!(is_valid_slug("node.js_20"));
+        assert!(!is_valid_slug(""));
+        assert!(!is_valid_slug("../etc"));
+        assert!(!is_valid_slug("a/b"));
+        assert!(!is_valid_slug("a\\b"));
+        assert!(!is_valid_slug("/abs"));
+        assert!(!is_valid_slug("Upper"));
+        assert!(!is_valid_slug("-leading"));
+        assert!(!is_valid_slug("foo..bar"));
+    }
+
+    #[test]
+    fn free_or_foss_detection() {
+        assert!(is_free_or_foss(&["foss".into()], ""));
+        assert!(is_free_or_foss(&[], "MIT"));
+        assert!(is_free_or_foss(&[], "Apache-2.0"));
+        assert!(is_free_or_foss(&[], "Freeware"));
+        assert!(!is_free_or_foss(&[], "Proprietary"));
+        assert!(!is_free_or_foss(&[], "Commercial / Paid"));
+        assert!(!is_free_or_foss(&[], ""));
+        assert!(!is_free_or_foss(&[], "Trial"));
+    }
 }

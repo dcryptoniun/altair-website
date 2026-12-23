@@ -62,11 +62,7 @@ pub fn filter_and_score<'a>(apps: &'a [AppEntry], filter: &CatalogFilter) -> Vec
             }
 
             let score = score_app(app, &q, &tokens);
-            if score > 0 {
-                Some((score, app))
-            } else {
-                None
-            }
+            if score > 0 { Some((score, app)) } else { None }
         })
         .collect();
 
@@ -138,12 +134,19 @@ fn score_app(app: &AppEntry, full_q: &str, tokens: &[&str]) -> i32 {
             token_score = token_score.max(100);
         } else if name.starts_with(token) || slug.starts_with(token) {
             token_score = token_score.max(60);
-        } else if name.contains(token) || slug.contains(token) || winget.contains(token) || scoop.contains(token) {
+        } else if name.contains(token)
+            || slug.contains(token)
+            || winget.contains(token)
+            || scoop.contains(token)
+        {
             token_score = token_score.max(45);
         }
 
         if publisher.contains(token)
-            || app.tags.iter().any(|t| t.to_ascii_lowercase().contains(token))
+            || app
+                .tags
+                .iter()
+                .any(|t| t.to_ascii_lowercase().contains(token))
             || app
                 .categories
                 .iter()

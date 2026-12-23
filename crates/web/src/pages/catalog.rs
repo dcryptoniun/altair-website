@@ -43,19 +43,19 @@ pub fn CatalogPage() -> impl IntoView {
         let mut params = Vec::new();
         let q = search.get();
         if !q.trim().is_empty() {
-            params.push(format!("q={}", q.trim()));
+            params.push(format!("q={}", crate::models::url_encode(q.trim())));
         }
         let s = source.get();
         if !s.is_empty() {
-            params.push(format!("source={s}"));
+            params.push(format!("source={}", crate::models::url_encode(&s)));
         }
         let c = category.get();
         if !c.is_empty() {
-            params.push(format!("category={c}"));
+            params.push(format!("category={}", crate::models::url_encode(&c)));
         }
         let p = pack.get();
         if !p.is_empty() {
-            params.push(format!("pack={p}"));
+            params.push(format!("pack={}", crate::models::url_encode(&p)));
         }
         if verified.get() {
             params.push("verified=true".to_string());
@@ -71,7 +71,7 @@ pub fn CatalogPage() -> impl IntoView {
         }
         let srt = sort.get();
         if !srt.is_empty() && srt != "popular" {
-            params.push(format!("sort={srt}"));
+            params.push(format!("sort={}", crate::models::url_encode(&srt)));
         }
         let target = if params.is_empty() {
             "/catalog".to_string()
@@ -106,11 +106,14 @@ pub fn CatalogPage() -> impl IntoView {
         let pack_app_slugs: Option<Vec<String>> = if active_pack_slug.is_empty() {
             None
         } else {
-            bundle
-                .starter_packs
-                .iter()
-                .find(|p| p.slug == active_pack_slug)
-                .map(|p| p.app_slugs.clone())
+            Some(
+                bundle
+                    .starter_packs
+                    .iter()
+                    .find(|p| p.slug == active_pack_slug)
+                    .map(|p| p.app_slugs.clone())
+                    .unwrap_or_default(),
+            )
         };
 
         let filter = CatalogFilter {
@@ -427,6 +430,7 @@ pub fn CatalogPage() -> impl IntoView {
                                 type="button"
                                 on:click=move |_| {
                                     pack.set(String::new());
+                                    visible_count.set(PAGE_SIZE);
                                     sync_url();
                                 }
                                 class="btn-secondary cursor-pointer rounded-lg px-3 py-1.5 text-xs"

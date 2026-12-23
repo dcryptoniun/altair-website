@@ -354,10 +354,12 @@ textarea {
   .surface-interactive,
   .btn-primary,
   .btn-secondary,
-  .btn-ghost {
+  .btn-ghost,
+  .transition-transform {
     transition: none;
   }
   .animate-panel-in,
+  .animate-pulse,
   .showcase-progress,
   .showcase-slide {
     animation: none;

@@ -10,7 +10,7 @@ Built in **Pure Rust** (**Leptos 0.8 + WebAssembly + Trunk + Cargo `xtask` + Tai
   - `cargo run --package xtask -- sync`: pulls latest `dcryptoniun/AltairAppStore` release assets, SHA-256 sums, VirusTotal v3 links/verdicts, ClamAV/SLSA flags, `CHANGELOG.md`, all 7 app screenshots, and normalizes `dcryptoniun/altair-catalog` manifests into `public/data/catalog.json`.
   - `cargo run --package xtask -- prerender`: emits static SEO HTML shells with OpenGraph, Twitter Card, and JSON-LD `SoftwareApplication` metadata for `/`, `/catalog`, `/download`, `/docs`, `/changelog`, and every `/apps/:id` route plus `sitemap.xml`.
 - **`crates/web`** — Leptos CSR WebAssembly storefront:
-  - Sub-5ms weighted Rust/WASM search and URL-synced faceted filtering across 500+ curated Windows apps.
+  - Sub-5ms weighted Rust/WASM search and URL-synced faceted filtering across 1,024+ curated Windows apps, 18 categories, and 7 starter packs.
   - Native `altair://install?id=<id>&source=<provider>` deeplink launcher with a 1500ms visibility/blur fallback helper sheet.
   - `Ctrl+K` / `/` command palette for instant jump to any app.
   - Live release split download CTA, dynamic SHA-256 / VirusTotal verification cards, and keyboard-navigable 7-screen visual tour.
