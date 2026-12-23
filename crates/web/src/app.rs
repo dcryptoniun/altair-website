@@ -38,24 +38,27 @@ pub fn App() -> impl IntoView {
                     state.palette_open.set(false);
                     return;
                 }
-                if key == "/" && !ev.ctrl_key() && !ev.meta_key() && !ev.alt_key() {
-                    if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                        let active_tag = doc
-                            .active_element()
-                            .map(|el| el.tag_name().to_ascii_lowercase())
-                            .unwrap_or_default();
-                        if matches!(active_tag.as_str(), "input" | "textarea" | "select") {
-                            return;
+                if key == "/"
+                    && !ev.ctrl_key()
+                    && !ev.meta_key()
+                    && !ev.alt_key()
+                    && let Some(doc) = web_sys::window().and_then(|w| w.document())
+                {
+                    let active_tag = doc
+                        .active_element()
+                        .map(|el| el.tag_name().to_ascii_lowercase())
+                        .unwrap_or_default();
+                    if matches!(active_tag.as_str(), "input" | "textarea" | "select") {
+                        return;
+                    }
+                    if let Some(input) = doc.get_element_by_id("catalog-search-input") {
+                        ev.prevent_default();
+                        if let Ok(html_input) = input.dyn_into::<web_sys::HtmlElement>() {
+                            let _ = html_input.focus();
                         }
-                        if let Some(input) = doc.get_element_by_id("catalog-search-input") {
-                            ev.prevent_default();
-                            if let Ok(html_input) = input.dyn_into::<web_sys::HtmlElement>() {
-                                let _ = html_input.focus();
-                            }
-                        } else {
-                            ev.prevent_default();
-                            state.palette_open.set(true);
-                        }
+                    } else {
+                        ev.prevent_default();
+                        state.palette_open.set(true);
                     }
                 }
             });

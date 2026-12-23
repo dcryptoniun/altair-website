@@ -191,21 +191,21 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
     }
 
     // Subtle cursor illumination halo when mouse moves across viewport
-    if st.cursor_active {
-        if let Ok(cgrad) = ctx.create_radial_gradient(
+    if st.cursor_active
+        && let Ok(cgrad) = ctx.create_radial_gradient(
             st.cursor_px_x,
             st.cursor_px_y,
             0.0,
             st.cursor_px_x,
             st.cursor_px_y,
             240.0,
-        ) {
-            let _ = cgrad.add_color_stop(0.0, "rgba(125, 195, 255, 0.048)");
-            let _ = cgrad.add_color_stop(0.6, "rgba(56, 140, 210, 0.016)");
-            let _ = cgrad.add_color_stop(1.0, "rgba(0, 0, 0, 0.0)");
-            ctx.set_fill_style_canvas_gradient(&cgrad);
-            ctx.fill_rect(0.0, 0.0, w, h);
-        }
+        )
+    {
+        let _ = cgrad.add_color_stop(0.0, "rgba(125, 195, 255, 0.048)");
+        let _ = cgrad.add_color_stop(0.6, "rgba(56, 140, 210, 0.016)");
+        let _ = cgrad.add_color_stop(1.0, "rgba(0, 0, 0, 0.0)");
+        ctx.set_fill_style_canvas_gradient(&cgrad);
+        ctx.fill_rect(0.0, 0.0, w, h);
     }
 
     // 2. Render continuously drifting stars with dual-sine twinkle + random soft blinks + mouse parallax
@@ -272,8 +272,7 @@ fn draw_frame(ctx: &web_sys::CanvasRenderingContext2d, st: &GalaxyState) {
         let max_pairs = near_cursor.len().min(18);
         for i in 0..max_pairs {
             let (ax, ay, ap) = near_cursor[i];
-            for j in (i + 1)..max_pairs {
-                let (bx, by, bp) = near_cursor[j];
+            for &(bx, by, bp) in near_cursor.iter().take(max_pairs).skip(i + 1) {
                 let dx = ax - bx;
                 let dy = ay - by;
                 let dist = (dx * dx + dy * dy).sqrt();
@@ -445,7 +444,8 @@ pub fn GalaxyBackground() -> impl IntoView {
         }
 
         // Continuous timestamp-driven animation loop (auto-drift + twinkle + random blinks + meteors)
-        let f: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Rc::new(RefCell::new(None));
+        type RafHandle = Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>;
+        let f: RafHandle = Rc::new(RefCell::new(None));
         let g = f.clone();
         let st_anim = state.clone();
         let win_anim = window.clone();
