@@ -14,12 +14,47 @@ pub fn AppDetailPage() -> impl IntoView {
     let auto_open_badge = RwSignal::new(true);
 
     // Smart README badge landing: /apps/:id?launch=1 attempts altair:// once without bouncing away on failure.
+    // Also handles /apps/open?launch=1&id=<pkg>&source=<src>&name=<name> for non-curated live apps.
     Effect::new(move |_| {
-        let should_launch = query_map.get().get("launch").as_deref() == Some("1");
-        if !should_launch || !state.catalog_loaded.get() {
+        let qm = query_map.get();
+        let should_launch = qm.get("launch").as_deref() == Some("1");
+        if !should_launch {
             return;
         }
         let slug = params.get().get("id").unwrap_or_default();
+        if slug.eq_ignore_ascii_case("open") {
+            let raw_id = qm.get("id").unwrap_or_default();
+            let raw_src = qm.get("source").unwrap_or_default().to_ascii_lowercase();
+            let Some(valid_src) = allowed_share_source(&raw_src) else {
+                return;
+            };
+            if !crate::models::is_safe_pkg_id(&raw_id)
+                || launched_slug.get_untracked().eq_ignore_ascii_case(&raw_id)
+            {
+                return;
+            }
+            launched_slug.set(raw_id.clone());
+            launch_state.set(Some("trying"));
+            let url = format!(
+                "altair://install?id={}&source={valid_src}",
+                crate::models::url_encode(&raw_id)
+            );
+            launch_altair_deeplink(
+                &url,
+                move || {
+                    launch_state.set(Some("opened"));
+                    state.show_toast("Opened in Altair App Store.");
+                },
+                move || {
+                    launch_state.set(Some("fallback"));
+                },
+            );
+            return;
+        }
+
+        if !state.catalog_loaded.get() {
+            return;
+        }
         if slug.is_empty() || launched_slug.get_untracked().eq_ignore_ascii_case(&slug) {
             return;
         }
@@ -52,6 +87,103 @@ pub fn AppDetailPage() -> impl IntoView {
         <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
             {move || {
                 let slug = params.get().get("id").unwrap_or_default();
+                let qm = query_map.get();
+                if slug.eq_ignore_ascii_case("open") {
+                    let raw_id = qm.get("id").unwrap_or_default();
+                    let raw_src = qm.get("source").unwrap_or_default().to_ascii_lowercase();
+                    let raw_name = qm.get("name").unwrap_or_default();
+                    let valid_src = allowed_share_source(&raw_src);
+                    if let Some(src_key) = valid_src
+                        && crate::models::is_safe_pkg_id(&raw_id)
+                    {
+                        let display_name = if !raw_name.trim().is_empty() {
+                            raw_name.trim().to_string()
+                        } else {
+                            raw_id.clone()
+                        };
+                        let dl_url = format!(
+                            "altair://install?id={}&source={src_key}",
+                            crate::models::url_encode(&raw_id)
+                        );
+                        let dl_retry = dl_url.clone();
+                        let cli_cmd = safe_cli_install_cmd(src_key, &raw_id);
+                        let cli_copy = cli_cmd.clone();
+                        return view! {
+                            <div class="surface-panel mx-auto max-w-xl rounded-2xl p-8 sm:p-10">
+                                <div class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-signal">
+                                    <span>"Altair Smart Link"</span>
+                                    <span>"·"</span>
+                                    <span>{src_key}</span>
+                                </div>
+                                <h1 class="mt-2 text-2xl font-semibold tracking-tight text-ink">
+                                    {display_name.clone()}
+                                </h1>
+                                <p class="mt-1 font-mono text-xs text-ink-tertiary">{raw_id.clone()}</p>
+
+                                {move || match launch_state.get() {
+                                    Some("trying") => view! {
+                                        <p class="mt-4 rounded-xl border border-signal/30 bg-signal/[0.07] px-4 py-3 text-xs text-ink-secondary">
+                                            "Opening in Altair App Store…"
+                                        </p>
+                                    }.into_any(),
+                                    Some("opened") => view! {
+                                        <p class="mt-4 rounded-xl border border-verified/30 bg-verified/[0.06] px-4 py-3 text-xs text-ink-secondary">
+                                            "Launch request sent to Altair App Store. If nothing opened, retry below or download Altair."
+                                        </p>
+                                    }.into_any(),
+                                    Some("fallback") => view! {
+                                        <p class="mt-4 rounded-xl border border-caution/30 bg-caution/[0.06] px-4 py-3 text-xs text-ink-secondary">
+                                            "Altair App Store didn't open automatically (not installed or blocked by browser). You can download Altair below or install directly using the CLI command."
+                                        </p>
+                                    }.into_any(),
+                                    _ => view! { <span /> }.into_any(),
+                                }}
+
+                                {cli_cmd.map(|cmd| {
+                                    let cmd_copy = cli_copy.clone().unwrap_or_default();
+                                    view! {
+                                        <div class="mt-5 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5">
+                                            <code class="truncate font-mono text-xs text-ink">{cmd}</code>
+                                            <button
+                                                type="button"
+                                                on:click=move |_| {
+                                                    copy_to_clipboard(&cmd_copy);
+                                                    state.show_toast("Copied install command.");
+                                                }
+                                                class="btn-secondary shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium"
+                                            >
+                                                "Copy"
+                                            </button>
+                                        </div>
+                                    }
+                                })}
+
+                                <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                                    <button
+                                        type="button"
+                                        on:click=move |_| {
+                                            launch_altair_deeplink(
+                                                &dl_retry,
+                                                move || state.show_toast("Opened in Altair App Store."),
+                                                move || {},
+                                            );
+                                        }
+                                        class="btn-primary cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold"
+                                    >
+                                        "Open in Altair"
+                                    </button>
+                                    <a href="/download" class="btn-secondary inline-flex rounded-xl px-4 py-2 text-xs font-medium">
+                                        "Download Altair"
+                                    </a>
+                                    <a href="/catalog" class="ml-auto text-xs text-ink-tertiary hover:text-ink">
+                                        "Browse Catalog →"
+                                    </a>
+                                </div>
+                            </div>
+                        }.into_any();
+                    }
+                }
+
                 let loaded = state.catalog_loaded.get();
                 let app_opt = state
                     .catalog
@@ -469,5 +601,44 @@ pub fn AppDetailPage() -> impl IntoView {
                 }.into_any()
             }}
         </section>
+    }
+}
+
+fn allowed_share_source(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "winget" => Some("winget"),
+        "scoop" => Some("scoop"),
+        "choco" | "chocolatey" => Some("choco"),
+        "github" | "gh" => Some("github"),
+        "msstore" => Some("msstore"),
+        "npm" => Some("npm"),
+        "pipx" => Some("pipx"),
+        "uv" => Some("uv"),
+        "dotnet" => Some("dotnet"),
+        "cargo" => Some("cargo"),
+        "psgallery" => Some("psgallery"),
+        "bun" => Some("bun"),
+        "pip" => Some("pip"),
+        "vcpkg" => Some("vcpkg"),
+        _ => None,
+    }
+}
+
+fn safe_cli_install_cmd(source: &str, id: &str) -> Option<String> {
+    if !crate::models::is_safe_pkg_id(id) {
+        return None;
+    }
+    match source {
+        "winget" | "msstore" => Some(format!("winget install --id {id} --exact")),
+        "scoop" => Some(format!("scoop install {id}")),
+        "choco" => Some(format!("choco install {id} -y")),
+        "npm" => Some(format!("npm install -g {id}")),
+        "pipx" => Some(format!("pipx install {id}")),
+        "uv" => Some(format!("uv tool install {id}")),
+        "dotnet" => Some(format!("dotnet tool install -g {id}")),
+        "cargo" => Some(format!("cargo install {id}")),
+        "bun" => Some(format!("bun install -g {id}")),
+        "pip" => Some(format!("pip install --user {id}")),
+        _ => None,
     }
 }
