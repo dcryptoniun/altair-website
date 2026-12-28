@@ -1,5 +1,7 @@
 use crate::deeplink::{launch_altair_deeplink, spa_navigate};
-use crate::models::{AppEntry, CatalogBundle, ChangelogData, LiveStatsResponse, ReleaseInfo};
+use crate::models::{
+    AppEntry, CatalogBundle, ChangelogData, ContributorsFeed, LiveStatsResponse, ReleaseInfo,
+};
 use gloo_net::http::Request;
 use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
@@ -10,6 +12,7 @@ pub struct AppState {
     pub catalog: RwSignal<CatalogBundle>,
     pub catalog_loaded: RwSignal<bool>,
     pub changelog: RwSignal<ChangelogData>,
+    pub contributors: RwSignal<ContributorsFeed>,
     pub live_stars: RwSignal<Option<String>>,
     pub live_downloads: RwSignal<Option<String>>,
     pub palette_open: RwSignal<bool>,
@@ -24,6 +27,7 @@ impl AppState {
             catalog: RwSignal::new(CatalogBundle::default()),
             catalog_loaded: RwSignal::new(false),
             changelog: RwSignal::new(ChangelogData::default()),
+            contributors: RwSignal::new(ContributorsFeed::default()),
             live_stars: RwSignal::new(None),
             live_downloads: RwSignal::new(None),
             palette_open: RwSignal::new(false),
@@ -63,6 +67,17 @@ impl AppState {
                 && let Ok(data) = resp.json::<ChangelogData>().await
             {
                 changelog_sig.set(data);
+            }
+        });
+
+        // Load contributors.json (aggregated across AltairAppStore, altair-catalog, altair-website)
+        let contrib_sig = state.contributors;
+        spawn_local(async move {
+            if let Ok(resp) = Request::get("/data/contributors.json").send().await
+                && resp.ok()
+                && let Ok(data) = resp.json::<ContributorsFeed>().await
+            {
+                contrib_sig.set(data);
             }
         });
 

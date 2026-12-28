@@ -53,6 +53,7 @@ pub fn Footer() -> impl IntoView {
                         </div>
                         <div class="flex flex-col gap-2">
                             <span class="font-mono text-[10px] uppercase tracking-wider text-ink-tertiary">"Community"</span>
+                            <a href="/contributors" class="text-ink-secondary hover:text-ink">"Contributors & Stamps"</a>
                             <a href="https://github.com/dcryptoniun/AltairAppStore" target="_blank" rel="noopener noreferrer" class="text-ink-secondary hover:text-ink">"GitHub"</a>
                             <a href="https://github.com/dcryptoniun/altair-catalog" target="_blank" rel="noopener noreferrer" class="text-ink-secondary hover:text-ink">"Catalog Repo"</a>
                             <a href="https://github.com/sponsors/dcryptoniun" target="_blank" rel="noopener noreferrer" class="text-ink-secondary hover:text-ink">"GitHub Sponsors"</a>

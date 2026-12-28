@@ -79,6 +79,83 @@ pub struct LiveStatsResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ContributorsFeed {
+    #[serde(default)]
+    pub generated_at: String,
+    #[serde(default)]
+    pub contributors: Vec<ContributorEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ContributorEntry {
+    pub login: String,
+    pub html_url: String,
+    #[serde(default)]
+    pub avatar_url: String,
+    #[serde(default)]
+    pub contributions: u64,
+    #[serde(default)]
+    pub merged_prs: u64,
+    #[serde(default)]
+    pub repos: Vec<String>,
+    #[serde(default)]
+    pub rank: Option<String>,
+    #[serde(default)]
+    pub stamps: Vec<String>,
+    #[serde(default)]
+    pub is_maintainer: bool,
+}
+
+pub fn repo_label(key: &str) -> Option<&'static str> {
+    match key {
+        "app" => Some("App"),
+        "catalog" => Some("Catalog"),
+        "website" => Some("Web"),
+        _ => None,
+    }
+}
+
+pub fn rank_label(slug: &str) -> Option<&'static str> {
+    match slug {
+        "stargazer" => Some("Stargazer"),
+        "navigator" => Some("Navigator"),
+        "pathfinder" => Some("Pathfinder"),
+        "pilot" => Some("Pilot"),
+        "commander" => Some("Commander"),
+        _ => None,
+    }
+}
+
+pub fn stamp_display(id: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    let info = match id {
+        "curator" => ("📦", "Curator", "Added a new curated app manifest"),
+        "supernova" => (
+            "🌠",
+            "Supernova",
+            "Added 50+ new apps in a single merged PR",
+        ),
+        "catalog" => (
+            "📋",
+            "Catalog",
+            "Improved an existing app, category, or pack",
+        ),
+        "polyglot" => ("🌐", "Polyglot", "Added or improved translations"),
+        "fixer" => ("🔧", "Fixer", "Fixed a bug in Altair"),
+        "builder" => ("⚙️", "Builder", "Shipped a new feature in Altair"),
+        "stylist" => (
+            "🎨",
+            "Stylist",
+            "Worked on themes, UI polish, or the website",
+        ),
+        "engineer" => ("🏗️", "Engineer", "Worked on packaging, CI, scripts, or CLI"),
+        "scribe" => ("🧭", "Scribe", "Improved documentation"),
+        "spark" => ("💡", "Spark", "Credited for an idea built by someone else"),
+        _ => return None,
+    };
+    Some(info)
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CatalogBundle {
     pub app_count: usize,
     pub categories: Vec<CategoryEntry>,
