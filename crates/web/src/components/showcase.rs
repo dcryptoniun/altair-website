@@ -36,7 +36,7 @@ pub const SCREENS: &[ScreenDef] = &[
     ScreenDef {
         label: "Library",
         title: "Manage installed apps, ignore rules & clean leftovers",
-        caption: "Inspect ARP entries, pin versions, manage Ignore List exclusions, and sweep leftover files.",
+        caption: "Inspect ARP entries, track storage footprint, version-pin apps, manage Ignore List exclusions, and sweep leftovers.",
         image: "/screenshots/library.png",
         shortcut: "Ctrl+4",
     },
@@ -57,7 +57,7 @@ pub const SCREENS: &[ScreenDef] = &[
     ScreenDef {
         label: "Settings",
         title: "Themes, custom tool paths, backup & Fluent locales",
-        caption: "Declarative .toml themes, Mica/Acrylic backdrops, settings export/import, and 8 built-in locales.",
+        caption: "Declarative .toml themes, Mica/Acrylic backdrops, settings export/import, and 9 built-in locales.",
         image: "/screenshots/settings.png",
         shortcut: "Ctrl+,",
     },
