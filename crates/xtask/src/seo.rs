@@ -255,6 +255,11 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
             "Changelog — Altair App Store".to_string(),
             "Full release history, features, security updates, and fixes synced directly from AltairAppStore/CHANGELOG.md.".to_string(),
         ),
+        (
+            "/contributors",
+            "Contributors & Stamps — Altair App Store".to_string(),
+            "Community contributors across AltairAppStore, altair-catalog, and altair-website, crew ranks, and earned stamps.".to_string(),
+        ),
     ];
 
     for (route, title, desc) in static_routes {

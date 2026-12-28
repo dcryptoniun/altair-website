@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-28T06:35:17Z",
+  "repos": [
+    "dcryptoniun/AltairAppStore",
+    "dcryptoniun/altair-catalog",
+    "dcryptoniun/altair-website"
+  ],
+  "contributors": [
+    {
+      "login": "dcryptoniun",
+      "html_url": "https://github.com/dcryptoniun",
+      "avatar_url": "https://avatars.githubusercontent.com/u/85307647?v=4",
+      "contributions": 121,
+      "merged_prs": 68,
+      "repos": [
+        "app",
+        "catalog",
+        "website"
+      ],
+      "rank": null,
+      "stamps": [
+        "fixer",
+        "builder",
+        "stylist",
+        "scribe"
+      ],
+      "is_maintainer": true
+    },
+    {
+      "login": "BlueSkyID666",
+      "html_url": "https://github.com/BlueSkyID666",
+      "avatar_url": "https://avatars.githubusercontent.com/u/280636370?v=4",
+      "contributions": 1,
+      "merged_prs": 1,
+      "repos": [
+        "catalog"
+      ],
+      "rank": "stargazer",
+      "stamps": [
+        "curator"
+      ],
+      "is_maintainer": false
+    },
+    {
+      "login": "VoronUA1",
+      "html_url": "https://github.com/VoronUA1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/66647299?v=4",
+      "contributions": 1,
+      "merged_prs": 1,
+      "repos": [
+        "app"
+      ],
+      "rank": "stargazer",
+      "stamps": [
+        "catalog",
+        "polyglot"
+      ],
+      "is_maintainer": false
+    }
+  ]
+}

@@ -31,6 +31,15 @@ jobs:
           path: _catalog
         continue-on-error: true
 
+      - name: Checkout AltairAppStore stamp aggregator
+        uses: actions/checkout@v4
+        with:
+          repository: dcryptoniun/AltairAppStore
+          ref: main
+          path: _altair_appstore
+          persist-credentials: false
+        continue-on-error: true
+
       - name: Install Rust stable + wasm32 target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -64,6 +73,15 @@ jobs:
 
       - name: Sync live release metadata, screenshots & catalog
         run: cargo run --package xtask -- sync
+
+      - name: Refresh aggregated contributors.json (app, catalog, website)
+        env:
+          GH_TOKEN: ${{ secrets.GH_SYNC_TOKEN || github.token }}
+        run: |
+          if [ -f "_altair_appstore/.github/scripts/contributor_stamps.py" ]; then
+            python3 _altair_appstore/.github/scripts/contributor_stamps.py aggregate \
+              --out public/data/contributors.json || echo "::warning::Keeping committed contributors.json"
+          fi
 
       - name: Build optimized WASM storefront with Trunk
         run: trunk build --release

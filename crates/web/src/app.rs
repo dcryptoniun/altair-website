@@ -5,6 +5,7 @@ use crate::components::navbar::Navbar;
 use crate::pages::app_detail::AppDetailPage;
 use crate::pages::catalog::CatalogPage;
 use crate::pages::changelog::ChangelogPage;
+use crate::pages::contributors::ContributorsPage;
 use crate::pages::docs::DocsPage;
 use crate::pages::download::DownloadPage;
 use crate::pages::home::HomePage;
@@ -88,6 +89,7 @@ pub fn App() -> impl IntoView {
                             <Route path=path!("/download") view=DownloadPage />
                             <Route path=path!("/docs") view=DocsPage />
                             <Route path=path!("/changelog") view=ChangelogPage />
+                            <Route path=path!("/contributors") view=ContributorsPage />
                         </Routes>
                     </main>
 

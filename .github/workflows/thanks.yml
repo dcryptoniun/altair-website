@@ -1,0 +1,74 @@
+name: Thanks
+
+# Thanks external human contributors when their PR merges into main with their
+# Altair crew rank and earned stamps (shared canonical script from AltairAppStore).
+# Maintainers and bots receive no comment.
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the merged pull request
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: thanks-website-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  thank:
+    name: Thank the contributor
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true && github.event.pull_request.user.type == 'User')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - name: Checkout canonical stamp helper from AltairAppStore main
+        uses: actions/checkout@v4
+        with:
+          repository: dcryptoniun/AltairAppStore
+          ref: main
+          path: _altair_appstore
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Post idempotent thank-you comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script="_altair_appstore/.github/scripts/contributor_stamps.py"
+          if [ ! -f "$script" ]; then
+            echo "Canonical contributor_stamps.py not yet merged to AltairAppStore/main; skipping."
+            exit 0
+          fi
+          marker='<!-- altair-thanks -->'
+          python3 "$script" comment \
+            --repo "$GITHUB_REPOSITORY" \
+            --pr "$PR" > thanks.md
+          if [ ! -s thanks.md ]; then
+            echo "No comment needed (unmerged, bot, or maintainer)."
+            exit 0
+          fi
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          if [ -n "$existing" ]; then
+            echo "Already thanked in comment #$existing."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F "body=@thanks.md" > /dev/null
+          echo "Posted thank-you comment on PR #$PR."

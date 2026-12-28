@@ -49,6 +49,13 @@
       ]
     },
     {
+      "source": "/ranks/(.*)\\.svg",
+      "headers": [
+        { "key": "Content-Type", "value": "image/svg+xml" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -66,6 +73,7 @@
     { "source": "/download", "destination": "/download/index.html" },
     { "source": "/docs", "destination": "/docs/index.html" },
     { "source": "/changelog", "destination": "/changelog/index.html" },
+    { "source": "/contributors", "destination": "/contributors/index.html" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
