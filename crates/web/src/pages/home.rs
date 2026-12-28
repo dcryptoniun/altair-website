@@ -6,7 +6,7 @@ use crate::models::{format_bytes, format_count};
 use crate::state::AppState;
 use leptos::prelude::*;
 
-const CLI_SNIPPET: &str = "# Sync the nightly SHA-256 verified community catalog\naltair sync\n\n# Check outdated packages respecting pinned & self-updating apps\naltair check\n\n# Upgrade all actionable apps (single UAC prompt for admin installs)\naltair update --all\n\n# Export your setup as a reproducible TOML bundle or PowerShell script\naltair export --format toml --out workstation.toml";
+const CLI_SNIPPET: &str = "# Check environment, paths, elevation & catalog health\naltair doctor\n\n# Sync the nightly SHA-256 verified community catalog\naltair sync\n\n# Check outdated packages respecting version-pinned & self-updating apps\naltair check\n\n# Preview reclaimable junk & caches (read-only)\naltair clean scan\n\n# Upgrade all actionable apps (single UAC prompt for admin installs)\naltair update --all\n\n# Export your setup as a reproducible TOML bundle or PowerShell script\naltair export --format toml --out workstation.toml";
 
 #[component]
 pub fn HomePage() -> impl IntoView {
@@ -423,17 +423,17 @@ pub fn HomePage() -> impl IntoView {
                             <div class="grid grid-cols-1 gap-1 px-5 py-4 sm:grid-cols-3 sm:gap-4">
                                 <div class="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">"System Hygiene"</div>
                                 <div class="sm:col-span-2 text-sm text-ink-secondary">
-                                    <span class="font-medium text-ink">"Startup Manager & Leftover Sweeper"</span>
-                                    " — toggle HKCU/HKLM Run entries, suppress Desktop/Start Menu shortcuts, and clean AppData/registry traces on uninstall."
+                                    <span class="font-medium text-ink">"Storage Cleaner, Footprint Tracker & Startup Manager"</span>
+                                    " — preview-first Tier 1–3 cleanup with local receipts, real per-app disk usage, HKCU/HKLM Run toggles, and leftover sweeping."
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 gap-1 px-5 py-4 sm:grid-cols-3 sm:gap-4">
                                 <div class="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">"Portability & i18n"</div>
                                 <div class="sm:col-span-2 text-sm text-ink-secondary">
-                                    <span class="font-medium text-ink">"USB Portable Mode + 8 Fluent locales"</span>
+                                    <span class="font-medium text-ink">"USB Portable Mode + 9 Fluent locales"</span>
                                     " — activate with "
                                     <code class="rounded bg-surface-2 px-1 py-0.5 font-mono text-[11px] text-ink">"altair.portable"</code>
-                                    ", customize with .toml themes, and reload .ftl translations live."
+                                    ", customize with 14 .toml themes, and reload .ftl translations live."
                                 </div>
                             </div>
                         </div>
