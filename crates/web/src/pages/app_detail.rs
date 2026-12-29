@@ -527,7 +527,7 @@ pub fn AppDetailPage() -> impl IntoView {
                                         <code class="font-mono text-ink-secondary">"?launch=1"</code>
                                         " tries opening Altair directly on arrival and stays cleanly on this page if Altair isn't installed. "
                                         <a href="/docs#badges" class="text-signal hover:underline">
-                                            "Customize label (Install with Altair) & colors →"
+                                            "Customize label, size (Medium / Large buttons) & colors →"
                                         </a>
                                     </p>
                                 </div>

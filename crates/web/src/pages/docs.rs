@@ -42,6 +42,7 @@ pub fn DocsPage() -> impl IntoView {
     let badge_slug = RwSignal::new("powertoys".to_string());
     let badge_kind = RwSignal::new("listed");
     let badge_color = RwSignal::new("sky");
+    let badge_size = RwSignal::new("compact");
     let badge_auto_open = RwSignal::new(true);
 
     let badge_colors: [(&'static str, &'static str, &'static str); 7] = [
@@ -52,6 +53,12 @@ pub fn DocsPage() -> impl IntoView {
         ("violet", "Violet", "#7c3aed"),
         ("amber", "Amber", "#b45309"),
         ("rose", "Rose", "#e11d48"),
+    ];
+
+    let badge_sizes: [(&'static str, &'static str); 3] = [
+        ("compact", "Compact (20px)"),
+        ("md", "Medium Button (36px)"),
+        ("lg", "Large Button (54px)"),
     ];
 
     let toc = [
@@ -90,18 +97,23 @@ pub fn DocsPage() -> impl IntoView {
     let badge_meta = move || {
         let kind = badge_kind.get();
         let color = badge_color.get();
-        let (alt_text, width) = if kind == "install" {
-            ("Install with Altair", 114u32)
-        } else {
-            ("Listed on Altair", 102u32)
+        let size = badge_size.get();
+        let (alt_text, width, height) = match (kind, size) {
+            ("install", "md") => ("Install with Altair", 164u32, 36u32),
+            ("install", "lg") => ("Install with Altair App Store", 236u32, 54u32),
+            ("install", _) => ("Install with Altair", 114u32, 20u32),
+            (_, "md") => ("Listed on Altair", 152u32, 36u32),
+            (_, "lg") => ("Listed on Altair App Store", 220u32, 54u32),
+            _ => ("Listed on Altair", 102u32, 20u32),
         };
-        let rel_path = if kind == "listed" && color == "sky" {
-            "/badge.svg".to_string()
-        } else {
-            format!("/badges/{kind}-{color}.svg")
+        let rel_path = match size {
+            "md" => format!("/badges/{kind}-{color}-md.svg"),
+            "lg" => format!("/badges/{kind}-{color}-lg.svg"),
+            _ if kind == "listed" && color == "sky" => "/badge.svg".to_string(),
+            _ => format!("/badges/{kind}-{color}.svg"),
         };
         let abs_url = format!("https://altair.gerstudio.com{rel_path}");
-        (alt_text, width, rel_path, abs_url)
+        (alt_text, width, height, rel_path, abs_url)
     };
 
     view! {
@@ -231,20 +243,27 @@ pub fn DocsPage() -> impl IntoView {
                         <div class="flex flex-wrap items-center gap-3">
                             <h2 class="text-lg font-semibold text-ink">"4. Developer Badges & Embeds"</h2>
                             {move || {
-                                let (alt_text, width, rel_path, _) = badge_meta();
+                                let (alt_text, width, height, rel_path, _) = badge_meta();
+                                let img_class = if height >= 54 {
+                                    "h-[54px] w-auto rounded-[11px]"
+                                } else if height >= 36 {
+                                    "h-9 w-auto rounded-[8px]"
+                                } else {
+                                    "h-5 w-auto rounded-[3px]"
+                                };
                                 view! {
                                     <img
                                         src=rel_path
                                         alt=alt_text
                                         width=width
-                                        height="20"
-                                        class="h-5 w-auto rounded-[3px]"
+                                        height=height
+                                        class=img_class
                                     />
                                 }
                             }}
                         </div>
                         {move || {
-                            let (_, _, rel_path, _) = badge_meta();
+                            let (_, _, _, rel_path, _) = badge_meta();
                             view! {
                                 <a href=rel_path.clone() target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-signal hover:underline">
                                     {format!("Open {rel_path} ↗")}
@@ -258,10 +277,10 @@ pub fn DocsPage() -> impl IntoView {
                         <code class="font-mono text-xs text-ink">"listed on | Altair"</code>
                         " or "
                         <code class="font-mono text-xs text-ink">"install with | Altair"</code>
-                        " badge anywhere — GitHub/GitLab READMEs, documentation sites, landing pages, PyPI/crates.io descriptions, or forums. Pick your badge label, color theme, and catalog slug below:"
+                        " badge anywhere — GitHub/GitLab READMEs, documentation sites, landing pages, PyPI/crates.io descriptions, or forums. Pick your badge label, size (compact shield, medium button, or large hero button), color theme, and catalog slug below:"
                     </p>
 
-                    // Interactive label + color + slug + auto-open configurator
+                    // Interactive label + size + color + slug + auto-open configurator
                     <div class="mt-4 space-y-3 rounded-xl border border-white/[0.08] bg-surface-2/40 p-4">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div class="flex min-w-0 flex-1 items-center gap-2.5">
@@ -308,6 +327,25 @@ pub fn DocsPage() -> impl IntoView {
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
+                            <span class="font-mono text-[11px] text-ink-tertiary">"Size:"</span>
+                            {badge_sizes.into_iter().map(|(val, lbl)| {
+                                view! {
+                                    <button
+                                        type="button"
+                                        on:click=move |_| badge_size.set(val)
+                                        class=move || if badge_size.get() == val {
+                                            "cursor-pointer rounded-lg border border-signal/60 bg-signal/15 px-2.5 py-1 text-xs font-medium text-ink"
+                                        } else {
+                                            "cursor-pointer rounded-lg border border-white/[0.1] bg-canvas px-2.5 py-1 text-xs text-ink-secondary hover:border-white/[0.2]"
+                                        }
+                                    >
+                                        {lbl}
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
                             <span class="font-mono text-[11px] text-ink-tertiary">"Color:"</span>
                             {badge_colors.into_iter().map(|(key, lbl, hex)| {
                                 view! {
@@ -331,10 +369,10 @@ pub fn DocsPage() -> impl IntoView {
                     // Copyable snippets for every format
                     {move || {
                         let url = target_url();
-                        let (alt_text, width, _, img_url) = badge_meta();
+                        let (alt_text, width, height, _, img_url) = badge_meta();
                         let md = format!("[![{alt_text}]({img_url})]({url})");
                         let html = format!(
-                            "<a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\">\n  <img src=\"{img_url}\" alt=\"{alt_text}\" width=\"{width}\" height=\"20\" />\n</a>"
+                            "<a href=\"{url}\" target=\"_blank\" rel=\"noopener noreferrer\">\n  <img src=\"{img_url}\" alt=\"{alt_text}\" width=\"{width}\" height=\"{height}\" />\n</a>"
                         );
                         let rst = format!(
                             ".. image:: {img_url}\n   :target: {url}\n   :alt: {alt_text}"
@@ -356,19 +394,20 @@ pub fn DocsPage() -> impl IntoView {
                         }
                     }}
 
-                    // All color previews at a glance (click any badge to select it)
-                    <div class="mt-4 rounded-xl border border-white/[0.07] bg-canvas/60 p-3.5">
+                    // All color & size previews at a glance (click any badge to select it)
+                    <div class="mt-4 space-y-3 rounded-xl border border-white/[0.07] bg-canvas/60 p-3.5">
                         <div class="font-mono text-[10.5px] uppercase tracking-wider text-ink-tertiary">
-                            "Available Static SVG Variants (click any badge to select)"
+                            "Compact Shields (20px) — click any badge to select"
                         </div>
-                        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             {badge_colors.into_iter().map(|(key, lbl, _)| {
                                 view! {
                                     <button
                                         type="button"
-                                        title=format!("Select Listed on Altair ({lbl})")
+                                        title=format!("Select Listed on Altair ({lbl}, compact)")
                                         on:click=move |_| {
                                             badge_kind.set("listed");
+                                            badge_size.set("compact");
                                             badge_color.set(key);
                                         }
                                         class="cursor-pointer rounded-[4px] transition-transform hover:scale-105 focus:outline-none"
@@ -378,14 +417,15 @@ pub fn DocsPage() -> impl IntoView {
                                 }
                             }).collect_view()}
                         </div>
-                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             {badge_colors.into_iter().map(|(key, lbl, _)| {
                                 view! {
                                     <button
                                         type="button"
-                                        title=format!("Select Install with Altair ({lbl})")
+                                        title=format!("Select Install with Altair ({lbl}, compact)")
                                         on:click=move |_| {
                                             badge_kind.set("install");
+                                            badge_size.set("compact");
                                             badge_color.set(key);
                                         }
                                         class="cursor-pointer rounded-[4px] transition-transform hover:scale-105 focus:outline-none"
@@ -395,12 +435,56 @@ pub fn DocsPage() -> impl IntoView {
                                 }
                             }).collect_view()}
                         </div>
+
+                        <div class="border-t border-white/[0.06] pt-3 font-mono text-[10.5px] uppercase tracking-wider text-ink-tertiary">
+                            "Medium Buttons (36px)"
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            {badge_colors.into_iter().map(|(key, lbl, _)| {
+                                view! {
+                                    <button
+                                        type="button"
+                                        title=format!("Select Install with Altair ({lbl}, medium)")
+                                        on:click=move |_| {
+                                            badge_kind.set("install");
+                                            badge_size.set("md");
+                                            badge_color.set(key);
+                                        }
+                                        class="cursor-pointer rounded-[8px] transition-transform hover:scale-[1.03] focus:outline-none"
+                                    >
+                                        <img src=format!("/badges/install-{key}-md.svg") alt=format!("Install with Altair ({lbl}, medium)") width="164" height="36" class="block h-9 w-auto rounded-[8px]" />
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
+
+                        <div class="border-t border-white/[0.06] pt-3 font-mono text-[10.5px] uppercase tracking-wider text-ink-tertiary">
+                            "Large Hero Buttons (54px)"
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            {badge_colors.into_iter().map(|(key, lbl, _)| {
+                                view! {
+                                    <button
+                                        type="button"
+                                        title=format!("Select Install with Altair App Store ({lbl}, large)")
+                                        on:click=move |_| {
+                                            badge_kind.set("install");
+                                            badge_size.set("lg");
+                                            badge_color.set(key);
+                                        }
+                                        class="cursor-pointer rounded-[11px] transition-transform hover:scale-[1.02] focus:outline-none"
+                                    >
+                                        <img src=format!("/badges/install-{key}-lg.svg") alt=format!("Install with Altair App Store ({lbl}, large)") width="236" height="54" class="block h-[54px] w-auto rounded-[11px]" />
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
                     </div>
 
                     <ul class="mt-4 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-ink-secondary">
                         <li><strong class="text-ink">"Why ?launch=1 instead of altair://? "</strong>"GitHub, GitLab, and PyPI strip JavaScript and reject non-HTTPS links inside READMEs. Linking to "<code class="font-mono text-ink">"?launch=1"</code>" routes through HTTPS, attempts to open Altair directly on arrival, and stays cleanly on your app's web page if Altair isn't installed."</li>
                         <li><strong class="text-ink">"Finding your slug: "</strong>"Open your app on "<a href="/catalog" class="text-signal hover:underline">"/catalog"</a>" and copy the segment after "<code class="font-mono text-ink">"/apps/"</code>" (or copy the pre-built Markdown card straight from your app's detail page)."</li>
-                        <li><strong class="text-ink">"Badge asset URLs: "</strong><code class="font-mono text-ink">"/badge.svg"</code>" (default sky blue), "<code class="font-mono text-ink">"/badges/listed-&lt;color&gt;.svg"</code>" (102×20 px), and "<code class="font-mono text-ink">"/badges/install-&lt;color&gt;.svg"</code>" (114×20 px) are served as immutable-cached "<code class="font-mono text-ink">"image/svg+xml"</code>" where "<code class="font-mono text-ink">"&lt;color&gt;"</code>" is "<code class="font-mono text-ink">"sky | indigo | emerald | slate | violet | amber | rose"</code>"."</li>
+                        <li><strong class="text-ink">"Badge asset URLs: "</strong><code class="font-mono text-ink">"/badge.svg"</code>" (default sky compact), "<code class="font-mono text-ink">"/badges/listed-&lt;color&gt;.svg"</code>" (102×20), "<code class="font-mono text-ink">"/badges/install-&lt;color&gt;.svg"</code>" (114×20), "<code class="font-mono text-ink">"/badges/listed-&lt;color&gt;-md.svg"</code>" (152×36), "<code class="font-mono text-ink">"/badges/install-&lt;color&gt;-md.svg"</code>" (164×36), "<code class="font-mono text-ink">"/badges/listed-&lt;color&gt;-lg.svg"</code>" (220×54), and "<code class="font-mono text-ink">"/badges/install-&lt;color&gt;-lg.svg"</code>" (236×54), where "<code class="font-mono text-ink">"&lt;color&gt;"</code>" is "<code class="font-mono text-ink">"sky | indigo | emerald | slate | violet | amber | rose"</code>"."</li>
                     </ul>
                 </article>
 
