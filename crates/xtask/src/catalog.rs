@@ -190,7 +190,6 @@ fn find_catalog_dir(root: &Path) -> Option<PathBuf> {
     let candidates = [
         root.join("_catalog/catalog"),
         root.join("../altair-catalog/catalog"),
-        root.join("../AltairAppStore/assets/catalog"),
     ];
     candidates
         .into_iter()
