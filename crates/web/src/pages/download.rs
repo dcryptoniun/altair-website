@@ -96,7 +96,7 @@ pub fn DownloadPage() -> impl IntoView {
                                 .unwrap_or_else(|| {
                                     safe_slug
                                         .map(|s| format!("altair://app/{s}"))
-                                        .unwrap_or_else(|| "altair update --check".to_string())
+                                        .unwrap_or_else(|| "altair check".to_string())
                                 });
                             let cli_copy = cli_cmd.clone();
                             let retry_app = requested_app.clone();

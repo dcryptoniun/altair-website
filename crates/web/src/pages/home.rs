@@ -6,7 +6,7 @@ use crate::models::{format_bytes, format_count};
 use crate::state::AppState;
 use leptos::prelude::*;
 
-const CLI_SNIPPET: &str = "# Check environment, paths, elevation & catalog health\naltair doctor\n\n# Sync the nightly SHA-256 verified community catalog\naltair sync\n\n# Check outdated packages respecting version-pinned & self-updating apps\naltair check\n\n# Preview reclaimable junk & caches (read-only)\naltair clean scan\n\n# Upgrade all actionable apps (single UAC prompt for admin installs)\naltair update --all\n\n# Export your setup as a reproducible TOML bundle or PowerShell script\naltair export --format toml --out workstation.toml";
+const CLI_SNIPPET: &str = "# Install standalone Altair CLI (SHA-256 verified, global PATH)\nirm https://altair.gerstudio.com/install-cli.ps1 | iex\n\n# Install packages (queues in GUI if running, else headless)\naltair install vlc\naltair queue list\n\n# Check environment, paths, elevation & catalog health\naltair doctor\n\n# Check outdated packages respecting version-pinned & self-updating apps\naltair check\n\n# Preview or clean junk (Recycle Bin default unless --nobin)\naltair clean scan\naltair clean apply --yes\n\n# Upgrade all actionable apps (single UAC prompt for admin installs)\naltair update --all\n\n# Export your setup as a reproducible TOML bundle or PowerShell script\naltair export --format toml --out workstation.toml";
 
 #[component]
 pub fn HomePage() -> impl IntoView {
