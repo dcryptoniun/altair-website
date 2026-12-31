@@ -1,12 +1,10 @@
 name: Deploy Altair Website
 
 on:
-  push:
-    branches: [main]
   repository_dispatch:
-    types: [altair_release, altair-release, catalog_updated]
+    types: [altair_release, altair-release]
   schedule:
-    # Run after altair-catalog's 02:00 UTC nightly build (repository_dispatch handles immediate rebuilds).
+    # Run nightly after altair-catalog's 02:00 UTC build (do not rebuild on every PR merge).
     - cron: "30 3 * * *"
   workflow_dispatch:
 
@@ -108,4 +106,4 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           npm install --global vercel@latest
-          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+          vercel deploy --prod --yes --archive=tgz --token="$VERCEL_TOKEN"
