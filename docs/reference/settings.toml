@@ -1,0 +1,178 @@
+# Canonical reference for safe CLI-exposed settings and key GUI settings.
+# Secrets (e.g. GitHub PAT) live encrypted in Windows Credential Manager and are never exposed here.
+
+[[settings]]
+key = "language"
+group = "General"
+default = "auto"
+values = "auto | en-US | de-DE | es-ES | fr-FR | hi-IN | ja-JP | pt-BR | th-TH | uk-UA | zh-CN"
+cli = true
+desc = "Active UI locale (auto follows Windows display language)."
+
+[[settings]]
+key = "use_official_catalog"
+group = "Catalog"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Sync the nightly SHA-256 verified community feed from dcryptoniun/altair-catalog."
+
+[[settings]]
+key = "catalog_manifest_url"
+group = "Catalog"
+default = "none"
+values = "https://... | none"
+cli = true
+desc = "Optional override manifest.json URL for self-hosted/custom catalogs."
+
+[[settings]]
+key = "proxy_url"
+group = "Network"
+default = "none"
+values = "https://... | http://... | socks5://... | none"
+cli = true
+desc = "Optional HTTP/SOCKS proxy applied to catalog sync, media fetches, and CLI requests."
+
+[[settings]]
+key = "launch_at_login"
+group = "General"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Start Altair automatically when signing in to Windows."
+
+[[settings]]
+key = "start_minimized_to_tray"
+group = "General"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Start Altair minimized to the system tray on login or --minimized launch."
+
+[[settings]]
+key = "minimize_to_tray_on_close"
+group = "General"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Hide the main window to the system tray instead of exiting when clicking Close."
+
+[[settings]]
+key = "auto_elevate_admin_packages"
+group = "Safety"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Batch Machine-scope / Chocolatey operations into one single-UAC altair-elevator.exe prompt."
+
+[[settings]]
+key = "cleaner_use_recycle_bin"
+group = "Storage Cleaner"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Move cleaned files to the Windows Recycle Bin (FOF_ALLOWUNDO) instead of permanent deletion."
+
+[[settings]]
+key = "enable_winget"
+group = "Providers"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Enable Windows Package Manager (WinGet)."
+
+[[settings]]
+key = "enable_msstore"
+group = "Providers"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Enable Microsoft Store (msstore) installs & updates."
+
+[[settings]]
+key = "enable_scoop"
+group = "Providers"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Enable unprivileged user-scoped Scoop package management."
+
+[[settings]]
+key = "enable_chocolatey"
+group = "Providers"
+default = "true"
+values = "true | false"
+cli = true
+desc = "Enable Chocolatey package management (admin batched via UAC)."
+
+[[settings]]
+key = "enable_npm"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global npm package management (never touches local node_modules)."
+
+[[settings]]
+key = "enable_pipx"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global pipx Python CLI tools."
+
+[[settings]]
+key = "enable_uv_tool"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global uv tool Python CLI tools."
+
+[[settings]]
+key = "enable_dotnet_tools"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global .NET tools."
+
+[[settings]]
+key = "enable_cargo"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global Cargo crates."
+
+[[settings]]
+key = "enable_psgallery"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable PowerShell Gallery modules (CurrentUser scope)."
+
+[[settings]]
+key = "enable_bun"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global Bun packages."
+
+[[settings]]
+key = "enable_pip"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable global pip packages (off by default)."
+
+[[settings]]
+key = "enable_vcpkg"
+group = "Dev Tools"
+default = "false"
+values = "true | false"
+cli = true
+desc = "Enable vcpkg ports (off by default)."

@@ -75,6 +75,7 @@
     { "source": "/catalog", "destination": "/catalog/index.html" },
     { "source": "/download", "destination": "/download/index.html" },
     { "source": "/docs", "destination": "/docs/index.html" },
+    { "source": "/docs/:slug", "destination": "/docs/:slug/index.html" },
     { "source": "/changelog", "destination": "/changelog/index.html" },
     { "source": "/contributors", "destination": "/contributors/index.html" },
     { "source": "/api/(.*)", "destination": "/api/$1" },

@@ -18,7 +18,8 @@ Built in **Pure Rust** (**Leptos 0.8 + WebAssembly + Trunk + Cargo `xtask` + Tai
   - Native `altair://install?id=<id>&source=<provider>` deeplink launcher and `/apps/open` smart share route for non-curated apps with a 1500ms visibility/blur fallback helper sheet.
   - `Ctrl+K` / `/` command palette for instant jump to any app.
   - Live release split download CTA, dynamic SHA-256 / VirusTotal verification cards, and keyboard-navigable 7-screen visual tour.
-  - Developer README badges served at `/badge.svg` (`102×20`), `/badges/<label>-<color>.svg` (compact), `/badges/<label>-<color>-md.svg` (`36px` button), and `/badges/<label>-<color>-lg.svg` (`54px` hero button) across 7 colors, with an interactive generator at `/docs#badges` and deeplink-aware `?launch=1` auto-open toggle.
+  - Developer README badges served at `/badge.svg` (`102×20`), `/badges/<label>-<color>.svg` (compact), `/badges/<label>-<color>-md.svg` (`36px` button), and `/badges/<label>-<color>-lg.svg` (`54px` hero button) across 7 colors, with an interactive generator at `/docs/badges` and deeplink-aware `?launch=1` auto-open toggle.
+- **`docs/` + `scripts/build_docs.py`** — Single-source-of-truth documentation system (Markdown + TOML frontmatter and structured `reference/*.toml` tables compiled into SHA-256-verified `public/data/docs.json` + `public/data/docs-manifest.json`, powering `/docs` and every `/docs/<slug>` route — ready for future zero-app-release consumption inside `AltairAppStore`).
 - **`api/github-stats.js`** — Edge-cached Vercel serverless endpoint for live GitHub stars & total release downloads.
 
 ## Prerequisites
@@ -35,7 +36,11 @@ cargo install --locked trunk
 # 1. Sync latest release metadata, screenshots & catalog JSON (use SKIP_UPSTREAM_SYNC=1 offline)
 cargo run --package xtask -- sync
 
-# 2. Run Trunk dev server on http://127.0.0.1:8080
+# 2. Validate & compile canonical docs (docs/ -> public/data/docs*.json)
+python3 scripts/test_build_docs.py
+python3 scripts/build_docs.py
+
+# 3. Run Trunk dev server on http://127.0.0.1:8080
 trunk serve --port 8080
 ```
 
@@ -43,6 +48,7 @@ trunk serve --port 8080
 
 ```powershell
 cargo run --package xtask -- sync
+python3 scripts/build_docs.py --check
 trunk build --release
 cargo run --package xtask -- prerender
 ```

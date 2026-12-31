@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ReleaseInfo {
@@ -397,4 +398,310 @@ pub(crate) fn url_encode(input: &str) -> String {
         }
     }
     out
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DocsBundle {
+    #[serde(default)]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub generated_at: String,
+    #[serde(default)]
+    pub default_locale: String,
+    #[serde(default)]
+    pub categories: Vec<DocCategory>,
+    #[serde(default)]
+    pub pages: Vec<DocPage>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DocCategory {
+    pub id: String,
+    pub title: String,
+    pub order: u32,
+    #[serde(default)]
+    pub i18n: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DocPageTranslation {
+    pub title: String,
+    pub summary: String,
+    #[serde(default)]
+    pub blocks: Vec<DocBlock>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DocPage {
+    pub slug: String,
+    pub category: String,
+    pub title: String,
+    pub summary: String,
+    pub order: u32,
+    #[serde(default)]
+    pub keywords: Vec<String>,
+    #[serde(default)]
+    pub since: Option<String>,
+    #[serde(default)]
+    pub blocks: Vec<DocBlock>,
+    #[serde(default)]
+    pub i18n: BTreeMap<String, DocPageTranslation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CalloutKind {
+    Note,
+    Tip,
+    Important,
+    Warning,
+    Caution,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CommandFlagDoc {
+    pub flag: String,
+    pub desc: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum DocBlock {
+    Heading {
+        level: u8,
+        id: String,
+        text: String,
+    },
+    Paragraph {
+        spans: Vec<DocSpan>,
+    },
+    List {
+        ordered: bool,
+        items: Vec<Vec<DocSpan>>,
+    },
+    Callout {
+        kind: CalloutKind,
+        #[serde(default)]
+        title: Option<String>,
+        spans: Vec<DocSpan>,
+    },
+    CodeBlock {
+        #[serde(default)]
+        language: Option<String>,
+        #[serde(default)]
+        title: Option<String>,
+        code: String,
+    },
+    Table {
+        headers: Vec<String>,
+        rows: Vec<Vec<Vec<DocSpan>>>,
+    },
+    CommandRef {
+        command: String,
+        summary: String,
+        #[serde(default)]
+        flags: Vec<CommandFlagDoc>,
+        #[serde(default)]
+        example: Option<String>,
+        #[serde(default)]
+        applies_to: String,
+    },
+    AppLink {
+        label: String,
+        route: String,
+        #[serde(default)]
+        description: Option<String>,
+    },
+    Widget {
+        id: String,
+        fallback_text: String,
+        web_url: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum DocSpan {
+    Text { text: String },
+    Bold { text: String },
+    Italic { text: String },
+    Code { text: String },
+    Link { text: String, href: String },
+}
+
+impl DocSpan {
+    pub fn plain_text(&self) -> &str {
+        match self {
+            DocSpan::Text { text }
+            | DocSpan::Bold { text }
+            | DocSpan::Italic { text }
+            | DocSpan::Code { text }
+            | DocSpan::Link { text, .. } => text,
+        }
+    }
+}
+
+pub fn search_doc_pages<'a>(pages: &'a [DocPage], raw_query: &str) -> Vec<&'a DocPage> {
+    let q = raw_query.trim().to_ascii_lowercase();
+    if q.is_empty() {
+        return pages.iter().collect();
+    }
+    let terms: Vec<&str> = q.split_whitespace().collect();
+    let mut scored: Vec<(i32, &'a DocPage)> = Vec::new();
+
+    for page in pages {
+        let title_l = page.title.to_ascii_lowercase();
+        let slug_l = page.slug.to_ascii_lowercase();
+        let summary_l = page.summary.to_ascii_lowercase();
+        let keywords_l = page
+            .keywords
+            .iter()
+            .map(|k| k.to_ascii_lowercase())
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        let mut body_l = String::new();
+        for block in &page.blocks {
+            match block {
+                DocBlock::Heading { text, .. } => {
+                    body_l.push(' ');
+                    body_l.push_str(&text.to_ascii_lowercase());
+                }
+                DocBlock::Paragraph { spans } | DocBlock::Callout { spans, .. } => {
+                    for s in spans {
+                        body_l.push(' ');
+                        body_l.push_str(&s.plain_text().to_ascii_lowercase());
+                    }
+                }
+                DocBlock::List { items, .. } => {
+                    for item in items {
+                        for s in item {
+                            body_l.push(' ');
+                            body_l.push_str(&s.plain_text().to_ascii_lowercase());
+                        }
+                    }
+                }
+                DocBlock::Table { headers, rows } => {
+                    for h in headers {
+                        body_l.push(' ');
+                        body_l.push_str(&h.to_ascii_lowercase());
+                    }
+                    for row in rows {
+                        for cell in row {
+                            for s in cell {
+                                body_l.push(' ');
+                                body_l.push_str(&s.plain_text().to_ascii_lowercase());
+                            }
+                        }
+                    }
+                }
+                DocBlock::CommandRef {
+                    command,
+                    summary,
+                    flags,
+                    ..
+                } => {
+                    body_l.push(' ');
+                    body_l.push_str(&command.to_ascii_lowercase());
+                    body_l.push(' ');
+                    body_l.push_str(&summary.to_ascii_lowercase());
+                    for f in flags {
+                        body_l.push(' ');
+                        body_l.push_str(&f.flag.to_ascii_lowercase());
+                        body_l.push(' ');
+                        body_l.push_str(&f.desc.to_ascii_lowercase());
+                    }
+                }
+                DocBlock::CodeBlock { title, code, .. } => {
+                    if let Some(t) = title {
+                        body_l.push(' ');
+                        body_l.push_str(&t.to_ascii_lowercase());
+                    }
+                    body_l.push(' ');
+                    body_l.push_str(&code.to_ascii_lowercase());
+                }
+                DocBlock::AppLink {
+                    label,
+                    route,
+                    description,
+                } => {
+                    body_l.push(' ');
+                    body_l.push_str(&label.to_ascii_lowercase());
+                    body_l.push(' ');
+                    body_l.push_str(&route.to_ascii_lowercase());
+                    if let Some(d) = description {
+                        body_l.push(' ');
+                        body_l.push_str(&d.to_ascii_lowercase());
+                    }
+                }
+                DocBlock::Widget { .. } => {}
+            }
+        }
+
+        let mut total = 0i32;
+        let mut all_matched = true;
+        for term in &terms {
+            let mut term_score = 0i32;
+            if title_l == *term || slug_l == *term {
+                term_score += 50;
+            } else if title_l.contains(term) {
+                term_score += 20;
+            }
+            if slug_l.contains(term) {
+                term_score += 15;
+            }
+            if keywords_l.contains(term) {
+                term_score += 12;
+            }
+            if summary_l.contains(term) {
+                term_score += 8;
+            }
+            if body_l.contains(term) {
+                term_score += 4;
+            }
+            if term_score == 0 {
+                all_matched = false;
+                break;
+            }
+            total += term_score;
+        }
+        if all_matched {
+            scored.push((total, page));
+        }
+    }
+
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.title.cmp(&b.1.title)));
+    scored.into_iter().map(|(_, p)| p).collect()
+}
+
+#[cfg(test)]
+mod docs_tests {
+    use super::*;
+
+    #[test]
+    fn compiled_docs_json_matches_rust_schema_and_search() {
+        let json_str = include_str!("../../../public/data/docs.json");
+        let bundle: DocsBundle =
+            serde_json::from_str(json_str).expect("docs.json must deserialize into DocsBundle");
+        assert_eq!(bundle.schema_version, 1);
+        assert_eq!(bundle.categories.len(), 7);
+        assert!(bundle.pages.len() >= 18);
+
+        let cli_hits = search_doc_pages(&bundle.pages, "controlpipe");
+        assert!(cli_hits.iter().any(|p| p.slug == "ipc-and-deeplinks"));
+
+        let badge_page = bundle
+            .pages
+            .iter()
+            .find(|p| p.slug == "badges")
+            .expect("badges page must exist");
+        assert!(
+            badge_page
+                .blocks
+                .iter()
+                .any(|b| matches!(b, DocBlock::Widget { id, .. } if id == "badge-generator"))
+        );
+    }
 }
