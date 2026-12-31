@@ -88,6 +88,7 @@ pub fn App() -> impl IntoView {
                             <Route path=path!("/apps/:id") view=AppDetailPage />
                             <Route path=path!("/download") view=DownloadPage />
                             <Route path=path!("/docs") view=DocsPage />
+                            <Route path=path!("/docs/:slug") view=DocsPage />
                             <Route path=path!("/changelog") view=ChangelogPage />
                             <Route path=path!("/contributors") view=ContributorsPage />
                         </Routes>

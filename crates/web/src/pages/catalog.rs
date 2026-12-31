@@ -229,7 +229,7 @@ pub fn CatalogPage() -> impl IntoView {
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2">
                     <a
-                        href="/docs#badges"
+                        href="/docs/badges"
                         class="btn-primary inline-flex items-center justify-center rounded-xl px-3.5 py-2 text-xs font-medium"
                     >
                         "Get Badges →"

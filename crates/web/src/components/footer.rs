@@ -48,7 +48,7 @@ pub fn Footer() -> impl IntoView {
                         <div class="flex flex-col gap-2">
                             <span class="font-mono text-[10px] uppercase tracking-wider text-ink-tertiary">"Resources"</span>
                             <a href="/docs" class="text-ink-secondary hover:text-ink">"Documentation"</a>
-                            <a href="/docs#cli" class="text-ink-secondary hover:text-ink">"Headless CLI"</a>
+                            <a href="/docs/cli-commands" class="text-ink-secondary hover:text-ink">"Headless CLI"</a>
                             <a href="/download#verify" class="text-ink-secondary hover:text-ink">"SHA-256 Verify"</a>
                         </div>
                         <div class="flex flex-col gap-2">

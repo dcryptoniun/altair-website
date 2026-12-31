@@ -1,0 +1,136 @@
+# Canonical reference for every package source and provider supported by Altair.
+
+[[providers]]
+slug = "winget"
+name = "WinGet"
+group = "Desktop & Store"
+default_enabled = "Yes"
+elevation = "Per-scope (user or batched UAC)"
+id_format = "Publisher.App (exact case)"
+notes = "Primary Windows Package Manager source. Recovers from 0x8A150010/0x8A150014 scope mismatches cleanly."
+
+[[providers]]
+slug = "msstore"
+name = "Microsoft Store"
+group = "Desktop & Store"
+default_enabled = "Yes"
+elevation = "Standard user"
+id_format = "9XXXXXXXXXXX (Store ID)"
+notes = "Handles Store apps via winget --source msstore."
+
+[[providers]]
+slug = "scoop"
+name = "Scoop"
+group = "Desktop & Store"
+default_enabled = "Yes"
+elevation = "Never (user-space)"
+id_format = "bucket/pkg (e.g. extras/7zip)"
+notes = "Strictly unprivileged. Never routed into altair-elevator.exe UAC batches."
+
+[[providers]]
+slug = "choco"
+name = "Chocolatey"
+group = "Desktop & Store"
+default_enabled = "Yes"
+elevation = "Admin (batched UAC)"
+id_format = "package-id (e.g. git)"
+notes = "Batched through altair-elevator.exe under a single UAC prompt when auto-elevation is enabled."
+
+[[providers]]
+slug = "github"
+name = "GitHub Releases"
+group = "Desktop & Store"
+default_enabled = "Yes"
+elevation = "Per-installer (portable = none)"
+id_format = "owner/repo"
+notes = "Supports SHA-256 verification and exact/glob {version} asset hints. GUI-driven installs; CLI release metadata checks supported."
+
+[[providers]]
+slug = "npm"
+name = "npm (global)"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User (admin only if prefix protected)"
+id_format = "pkg or @scope/pkg"
+notes = "Invokes node.exe + npm-cli.js directly without cmd /C."
+
+[[providers]]
+slug = "pipx"
+name = "pipx"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "package-name"
+notes = "Isolated global Python CLI tools only."
+
+[[providers]]
+slug = "uv"
+name = "uv tool"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "package-name"
+notes = "Fast global Python tools via Astral uv."
+
+[[providers]]
+slug = "dotnet"
+name = ".NET Global Tools"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "tool-id"
+notes = "Never mutates project-local .config/dotnet-tools.json."
+
+[[providers]]
+slug = "cargo"
+name = "Cargo"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "crate-name"
+notes = "Manages globally installed Rust binaries."
+
+[[providers]]
+slug = "psgallery"
+name = "PowerShell Gallery"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space (CurrentUser)"
+id_format = "Module.Name"
+notes = "Installs strictly under CurrentUser scope."
+
+[[providers]]
+slug = "bun"
+name = "Bun (global)"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "pkg or @scope/pkg"
+notes = "Manages global Bun packages only."
+
+[[providers]]
+slug = "pip"
+name = "pip (global)"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "package-name"
+notes = "Off by default; never touches project virtualenvs."
+
+[[providers]]
+slug = "vcpkg"
+name = "vcpkg"
+group = "Global Dev Tools"
+default_enabled = "No (opt-in)"
+elevation = "User-space"
+id_format = "port-name"
+notes = "Off by default; global vcpkg installations."
+
+[[providers]]
+slug = "unknown"
+name = "Windows Registry (ARP) & Folders"
+group = "Inventory Only"
+default_enabled = "Yes"
+elevation = "Read-only scan"
+id_format = "Detected locally"
+notes = "Surfaces existing desktop apps, multi-drive portable apps, and custom scan folders."

@@ -1,0 +1,278 @@
+# Canonical reference for every Altair CLI command and flag.
+# Keep synchronized with AltairAppStore/crates/altair-cli/src/cli/.
+
+[[commands]]
+command = "altair ui"
+summary = "Launch or foreground the Altair Desktop GUI (alias: launch)."
+applies_to = "gui"
+example = "altair ui"
+
+[[commands]]
+command = "altair install <id-or-slug>"
+summary = "Install an app by catalog slug or provider package ID. Uses ControlPipe to queue in the running GUI by default (silent unless --focus), or runs headlessly via altair-pm."
+applies_to = "dual"
+example = "altair install vlc --source winget --focus"
+flags = [
+  { flag = "--source <provider>", desc = "Force a specific provider (e.g. winget, scoop, choco, npm, cargo)." },
+  { flag = "--version <ver>", desc = "Request a specific package version." },
+  { flag = "--gui", desc = "Require a running GUI instance over ControlPipe (exit 3 if not running)." },
+  { flag = "--headless", desc = "Force direct headless installation even if the GUI is running." },
+  { flag = "--focus", desc = "Bring the GUI Queue view to the foreground when queueing." },
+  { flag = "--json", desc = "Emit machine-readable JSON only to stdout." },
+]
+
+[[commands]]
+command = "altair install gui"
+summary = "Download the latest official Altair Desktop GUI setup installer, verify SHA-256 fail-closed against SHA256SUMS.txt, and run it."
+applies_to = "standalone"
+example = "altair install gui --silent"
+flags = [
+  { flag = "--version <ver>", desc = "Install a specific release version (e.g. 0.7.1)." },
+  { flag = "--silent", desc = "Run setup with /VERYSILENT /NORESTART /TASKS=addtopath." },
+  { flag = "--yes, -y", desc = "Skip interactive confirmation prompt." },
+  { flag = "--json", desc = "Emit JSON result only to stdout." },
+]
+
+[[commands]]
+command = "altair status"
+summary = "Query the running Altair Desktop GUI status over ControlPipe (version, online state, active queue tasks, pending updates, current screen)."
+applies_to = "gui-ipc"
+example = "altair status --json"
+flags = [
+  { flag = "--json", desc = "Emit structured status JSON (outputs {\"running\": false} with exit 3 if closed)." },
+]
+
+[[commands]]
+command = "altair refresh"
+summary = "Trigger an inventory refresh (and optional update check) inside the running GUI."
+applies_to = "gui-ipc"
+example = "altair refresh --check-updates"
+flags = [
+  { flag = "--check-updates", desc = "Also query enabled providers for pending updates." },
+  { flag = "--json", desc = "Emit JSON response to stdout." },
+]
+
+[[commands]]
+command = "altair queue <list|pause|resume|cancel <task_id>>"
+summary = "Inspect or control the running GUI Activity Queue over ControlPipe."
+applies_to = "gui-ipc"
+example = "altair queue list --json"
+flags = [
+  { flag = "--json", desc = "Emit JSON array of QueueTaskSummary objects or action result." },
+]
+
+[[commands]]
+command = "altair update"
+summary = "Run pending updates headlessly, or queue --all inside the running GUI when reachable (Option A default)."
+applies_to = "dual"
+example = "altair update --all --gui --focus"
+flags = [
+  { flag = "--all", desc = "Update all actionable packages (default when neither flag is passed)." },
+  { flag = "--id <package_id>", desc = "Update one specific package ID (supports prefix syntax like npm:@scope/pkg)." },
+  { flag = "--gui", desc = "Require queueing --all inside the running GUI." },
+  { flag = "--headless", desc = "Force headless updates even if the GUI is running." },
+  { flag = "--focus", desc = "Focus GUI Queue view when forwarding." },
+  { flag = "--json", desc = "Emit JSON summary only to stdout." },
+]
+
+[[commands]]
+command = "altair uninstall <id>"
+summary = "Uninstall a package headlessly via its matching provider. Refuses self-uninstall and requires --yes. Scoop never elevates."
+applies_to = "headless"
+example = "altair uninstall VideoLAN.VLC --source winget --yes"
+flags = [
+  { flag = "--source <provider>", desc = "Explicit provider (otherwise auto-detected from installed packages)." },
+  { flag = "--yes, -y", desc = "Required confirmation flag to perform uninstall." },
+  { flag = "--json", desc = "Emit JSON result only to stdout." },
+]
+
+[[commands]]
+command = "altair check"
+summary = "Check pending updates across all enabled providers respecting pins, ignores, and self-updating apps."
+applies_to = "headless"
+example = "altair check --source winget --json"
+flags = [
+  { flag = "--source <provider>", desc = "Filter output to a single provider." },
+  { flag = "--json", desc = "Emit JSON array of actionable updates." },
+]
+
+[[commands]]
+command = "altair list"
+summary = "List unified local installed applications (Registry ARP, GitHub portable receipts, multi-drive & custom folders, Scoop), or pending updates with --updates."
+applies_to = "headless"
+example = "altair list --updates --json"
+flags = [
+  { flag = "--updates", desc = "Query remote providers for pending updates instead of local inventory." },
+  { flag = "--source <provider>", desc = "Filter output to a single provider." },
+  { flag = "--json", desc = "Emit JSON array." },
+]
+
+[[commands]]
+command = "altair search <query>"
+summary = "Search the local SQLite FTS5 curated/synced catalog completely offline."
+applies_to = "headless"
+example = "altair search ripgrep --limit 10 --json"
+flags = [
+  { flag = "--source <provider>", desc = "Filter results to a provider." },
+  { flag = "--limit <n>", desc = "Maximum results (1-500, default 25)." },
+  { flag = "--json", desc = "Emit JSON array." },
+]
+
+[[commands]]
+command = "altair sync"
+summary = "Sync the remote SHA-256 verified altair-catalog SQLite feed and refresh Scoop buckets."
+applies_to = "headless"
+example = "altair sync"
+flags = [
+  { flag = "--url <manifest_url>", desc = "Override the catalog manifest.json URL for this run." },
+]
+
+[[commands]]
+command = "altair clean scan"
+summary = "Strictly read-only preview of reclaimable junk, caches, and orphaned leftovers across all 3 tiers."
+applies_to = "headless"
+example = "altair clean scan --age-hours 24 --json"
+flags = [
+  { flag = "--age-hours <n>", desc = "Skip files modified more recently than N hours (0-8760)." },
+  { flag = "--json", desc = "Emit full scan report JSON." },
+]
+
+[[commands]]
+command = "altair clean apply"
+summary = "Clean eligible Storage Cleaner items. Defaults to recoverable Windows Recycle Bin deletion unless --nobin is explicitly passed."
+applies_to = "headless"
+example = "altair clean apply --age-hours 24 --category user_temp --yes"
+flags = [
+  { flag = "--age-hours <n>", desc = "Minimum file age in hours (0-8760)." },
+  { flag = "--category <id>", desc = "Restrict cleanup to one CleanerCategoryId slug." },
+  { flag = "--nobin", desc = "Bypass the Recycle Bin and permanently delete eligible files (emits warning)." },
+  { flag = "--yes, -y", desc = "Required confirmation flag (without it, runs as dry-run)." },
+  { flag = "--json", desc = "Emit saved CleanerReceipt JSON." },
+]
+
+[[commands]]
+command = "altair clean receipts"
+summary = "Inspect saved local Storage Cleaner receipts with distinct skip, block, and error counters."
+applies_to = "headless"
+example = "altair clean receipts --limit 20 --json"
+flags = [
+  { flag = "--limit <n>", desc = "Maximum receipts to display (1-200, default 20)." },
+  { flag = "--json", desc = "Emit JSON array of receipts." },
+]
+
+[[commands]]
+command = "altair favorites [add|remove]"
+summary = "List, export, add, or remove unified Favorite applications stored in settings.toml."
+applies_to = "headless"
+example = "altair favorites add VideoLAN.VLC --source winget --name VLC"
+flags = [
+  { flag = "--export <file.toml>", desc = "Export Favorites as a portable Altair bundle." },
+  { flag = "--force", desc = "Allow overwriting an existing export file." },
+  { flag = "--source <provider>", desc = "Optional preferred provider for favorites add." },
+  { flag = "--name <display_name>", desc = "Optional display name for favorites add." },
+  { flag = "--json", desc = "Emit JSON output." },
+]
+
+[[commands]]
+command = "altair startup <list|enable|disable|remove> [id]"
+summary = "Inspect, toggle, or remove Windows Startup entries (refuses protected Windows/MSIX tasks; remove requires --yes)."
+applies_to = "headless"
+example = "altair startup list --json"
+flags = [
+  { flag = "--yes, -y", desc = "Required confirmation for remove." },
+  { flag = "--json", desc = "Emit JSON output." },
+]
+
+[[commands]]
+command = "altair pack <list|create|import|install|delete>"
+summary = "Create, list, import (.toml/.ubundle/.json), install, or delete custom app packs."
+applies_to = "headless"
+example = "altair pack create Dev --from-installed --out dev.toml"
+flags = [
+  { flag = "--from-installed", desc = "Snapshot currently installed apps when creating a pack." },
+  { flag = "--out <file.toml>", desc = "Write created pack to a specific path." },
+  { flag = "--install", desc = "Install apps immediately after pack import." },
+  { flag = "--yes, -y", desc = "Required confirmation for install, import --install, or delete." },
+  { flag = "--json", desc = "Emit JSON output." },
+]
+
+[[commands]]
+command = "altair duplicates"
+summary = "Detect duplicate installed applications across setup/portable, providers, scopes, versions, and folders."
+applies_to = "headless"
+example = "altair duplicates --json"
+flags = [
+  { flag = "--json", desc = "Emit JSON array of duplicate groups." },
+]
+
+[[commands]]
+command = "altair restore-points <list|create|delete <seq>>"
+summary = "List, create, or delete Windows System Restore Points (uses srclient.dll / WMI; delete requires --yes)."
+applies_to = "headless"
+example = "altair restore-points create --desc \"Before cleanup\""
+flags = [
+  { flag = "--desc <text>", desc = "Description for restore-points create." },
+  { flag = "--yes, -y", desc = "Required confirmation for delete." },
+  { flag = "--json", desc = "Emit JSON output." },
+]
+
+[[commands]]
+command = "altair settings <list|get <key>|set <key> <value>>"
+summary = "Inspect or update allowlisted safe Altair settings. Never exposes or mutates Credential Manager secrets."
+applies_to = "headless"
+example = "altair settings set enable_scoop true"
+flags = [
+  { flag = "--json", desc = "Emit JSON output." },
+]
+
+[[commands]]
+command = "altair debloat <status|presets|plan|apply|import|undo|export>"
+summary = "Inspect cleanliness score, preview diffs, snapshot + apply curated Windows Debloater tweaks (Admin), or roll back snapshots."
+applies_to = "headless"
+example = "altair debloat plan --preset safe-recommended"
+flags = [
+  { flag = "--preset <id>", desc = "Curated debloat preset ID." },
+  { flag = "--profile <file.toml>", desc = "Saved portable debloat profile." },
+  { flag = "--no-restore-point", desc = "Skip creating a System Restore Point before apply." },
+  { flag = "--dry-run / --apply", desc = "Preview or execute for debloat import." },
+  { flag = "--latest", desc = "Roll back newest snapshot for debloat undo." },
+  { flag = "--yes, -y", desc = "Required confirmation for apply / import --apply." },
+  { flag = "--json", desc = "Emit JSON output." },
+]
+
+[[commands]]
+command = "altair release-check"
+summary = "Query latest release metadata from external hosts (GitLab, Gitea/Codeberg, itch.io, Dolphin)."
+applies_to = "headless"
+example = "altair release-check --source gitlab --id group/project --json"
+flags = [
+  { flag = "--source <gitlab|gitea|itchio|dolphin>", desc = "External host kind." },
+  { flag = "--id <target>", desc = "Project path, repo URL, itch.io page, or Dolphin channel." },
+  { flag = "--asset <pattern>", desc = "Optional asset substring pattern." },
+  { flag = "--json", desc = "Emit JSON metadata." },
+]
+
+[[commands]]
+command = "altair export"
+summary = "Export installed applications as a reproducible TOML bundle, WinGet import JSON, or PowerShell bootstrap script."
+applies_to = "headless"
+example = "altair export --format toml --out apps.toml"
+flags = [
+  { flag = "--format <toml|winget-json|ps1>", desc = "Output format (default: toml)." },
+  { flag = "--out <file>", desc = "Destination path (prints to stdout if omitted)." },
+]
+
+[[commands]]
+command = "altair doctor"
+summary = "Inspect Altair paths, elevation status, catalog database, and provider health diagnostics."
+applies_to = "headless"
+example = "altair doctor --json"
+flags = [
+  { flag = "--json", desc = "Emit JSON diagnostics report." },
+]
+
+[[commands]]
+command = "altair version / help"
+summary = "Print version or full CLI help output (banner auto-suppressed on --json, non-TTY, NO_COLOR, or --no-banner)."
+applies_to = "headless"
+example = "altair --version"

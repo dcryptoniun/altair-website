@@ -282,7 +282,51 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
         sitemap_urls.push(route.to_string());
     }
 
-    // 2. Per-app static SEO shells (/apps/:slug/index.html)
+    // 2. Per-doc static SEO shells (/docs/:slug/index.html)
+    let docs_path = root.join("public/data/docs.json");
+    let mut doc_count = 0usize;
+    if docs_path.is_file() {
+        let docs_val: serde_json::Value = serde_json::from_str(&fs::read_to_string(&docs_path)?)
+            .context("Failed to read public/data/docs.json")?;
+        if let Some(pages) = docs_val.get("pages").and_then(|v| v.as_array()) {
+            let docs_root = dist_dir.join("docs");
+            for page in pages {
+                let slug = page.get("slug").and_then(|v| v.as_str()).unwrap_or("");
+                if !is_valid_slug(slug) {
+                    anyhow::bail!("Refusing to prerender unsafe doc slug '{slug}'");
+                }
+                let page_title = page.get("title").and_then(|v| v.as_str()).unwrap_or(slug);
+                let page_summary = page
+                    .get("summary")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Altair App Store documentation.");
+                let route = format!("/docs/{slug}");
+                let dir = docs_root.join(slug);
+                fs::create_dir_all(&dir)?;
+
+                let title = format!("{page_title} — Altair App Store Docs");
+                let noscript = format!(
+                    "<noscript><h1>{}</h1><p>{}</p><p><a href=\"/docs\">All Altair Documentation</a></p></noscript>",
+                    escape_html(page_title),
+                    escape_html(page_summary)
+                );
+                let html = render_page(
+                    &template,
+                    &route,
+                    &title,
+                    page_summary,
+                    &default_og,
+                    "",
+                    &noscript,
+                );
+                fs::write(dir.join("index.html"), html)?;
+                sitemap_urls.push(route);
+                doc_count += 1;
+            }
+        }
+    }
+
+    // 3. Per-app static SEO shells (/apps/:slug/index.html)
     let apps_root = dist_dir.join("apps");
     for app in &catalog.apps {
         if !is_valid_slug(&app.slug) {
@@ -357,6 +401,8 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
             "1.0"
         } else if route == "/catalog" || route == "/download" {
             "0.9"
+        } else if route == "/docs" || route.starts_with("/docs/") {
+            "0.8"
         } else if route.starts_with("/apps/") {
             "0.7"
         } else {
@@ -371,8 +417,9 @@ pub fn prerender_dist(root: &Path) -> Result<()> {
     fs::write(dist_dir.join("sitemap.xml"), xml)?;
 
     println!(
-        "[xtask] Prerendered {} routes ({} app pages) and dist/sitemap.xml",
+        "[xtask] Prerendered {} routes ({} doc pages, {} app pages) and dist/sitemap.xml",
         sitemap_urls.len(),
+        doc_count,
         catalog.apps.len()
     );
     Ok(())

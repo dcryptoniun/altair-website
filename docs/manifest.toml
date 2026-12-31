@@ -1,0 +1,39 @@
+schema_version = 1
+default_locale = "en-US"
+site_base_url = "https://altair.gerstudio.com"
+docs_json_url = "https://altair.gerstudio.com/data/docs.json"
+
+[[categories]]
+id = "getting-started"
+title = "Getting Started"
+order = 10
+
+[[categories]]
+id = "cli-automation"
+title = "CLI & Automation"
+order = 20
+
+[[categories]]
+id = "packages-sources"
+title = "Packages & Sources"
+order = 30
+
+[[categories]]
+id = "system-tools"
+title = "System Tools"
+order = 40
+
+[[categories]]
+id = "customization"
+title = "Customization"
+order = 50
+
+[[categories]]
+id = "community-devs"
+title = "Community & Developers"
+order = 60
+
+[[categories]]
+id = "security-help"
+title = "Security & Troubleshooting"
+order = 70
