@@ -857,7 +857,7 @@ pub fn DocsPage() -> impl IntoView {
                     let current_slug = active_slug.clone();
                     view! {
                         <aside class="hidden lg:block">
-                            <nav aria-label="Documentation topics" class="sticky top-20 space-y-5 pr-2">
+                            <nav aria-label="Documentation topics" class="docs-sidebar-nav sticky top-20 max-h-[calc(100vh-6rem)] space-y-5 overflow-y-auto pr-2 pb-6">
                                 <a
                                     href="/docs"
                                     on:click=move |_| query.set(String::new())
