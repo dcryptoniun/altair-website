@@ -39,8 +39,30 @@ body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.5;
+}
+
+.docs-sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.docs-sidebar-nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.docs-sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.docs-sidebar-nav::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+.docs-sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.24);
 }
 
 code,
